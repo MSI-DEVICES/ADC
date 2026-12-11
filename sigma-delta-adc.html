@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1st-Order Sigma-Delta (&Sigma;&Delta;) Oversampling ADC Simulation &mdash; Glasgow Clyde College &bull; HND Electronics</title>
+  <style>
+    :root {
+      --gcc-dark: #242021;
+      --gcc-cream: #f8f4ee;
+      --gcc-accent: #d97757;
+      --gcc-teal: #2a7b76;
+      --gcc-blue: #2b5b84;
+      --bg-page: #f4f1ec;
+      --card-bg: #ffffff;
+      --border-color: #dcd6ce;
+      --text-main: #242021;
+      --text-muted: #5a5350;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.55;
+    }
+
+    /* Navigation Header */
+    .gcc-nav {
+      background-color: var(--gcc-dark);
+      color: var(--gcc-cream);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--gcc-accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+    .gcc-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--gcc-cream);
+    }
+    .gcc-brand-text { display: flex; flex-direction: column; }
+    .gcc-brand-title { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.5px; text-transform: uppercase; }
+    .gcc-brand-sub { font-size: 0.75rem; color: #c8c0b8; }
+    .gcc-links { display: flex; flex-wrap: wrap; gap: 0.45rem; list-style: none; margin: 0; padding: 0; }
+    .gcc-links a {
+      color: var(--gcc-cream);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.45rem 0.75rem;
+      border-radius: 4px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .gcc-links a:hover, .gcc-links a.active { background-color: var(--gcc-cream); color: var(--gcc-dark); }
+    .gcc-links a.home-btn { background-color: var(--gcc-accent); color: var(--gcc-dark); }
+
+    /* Sub-header Banner */
+    .sim-header {
+      background-color: var(--gcc-dark);
+      color: var(--gcc-cream);
+      padding: 1.5rem;
+      text-align: center;
+      border-bottom: 1px solid #3a3436;
+    }
+    .sim-header h1 { margin: 0 0 0.35rem; font-size: 1.75rem; }
+    .sim-header p { margin: 0; color: #cfc7bf; font-size: 0.95rem; }
+
+    .container {
+      max-width: 1220px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+    }
+
+    /* Controls Bar */
+    .controls-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      gap: 1.25rem;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    .control-group { display: flex; flex-direction: column; gap: 0.45rem; }
+    .control-label { font-weight: 700; font-size: 0.88rem; display: flex; justify-content: space-between; }
+    .val-badge { font-family: monospace; color: var(--gcc-teal); font-size: 0.95rem; font-weight: 800; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gcc-accent);
+      cursor: pointer;
+    }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    button {
+      border: 1px solid var(--gcc-dark);
+      background: var(--gcc-cream);
+      color: var(--gcc-dark);
+      font-weight: 600;
+      font-size: 0.82rem;
+      padding: 0.45rem 0.75rem;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover { background: #e8e0d5; }
+    button.primary { background: var(--gcc-accent); border-color: var(--gcc-accent); color: var(--gcc-dark); font-weight: 700; }
+    button.primary:hover { background: #e6896b; }
+    button.dark { background: var(--gcc-dark); color: var(--gcc-cream); }
+    button.dark:hover { background: #3b3537; }
+    button.active-opt { background: var(--gcc-teal); border-color: var(--gcc-teal); color: #ffffff; }
+
+    /* Telemetry Readout Cards */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .readout-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-top: 4px solid var(--gcc-teal);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
+    }
+    .readout-card.coral { border-top-color: var(--gcc-accent); }
+    .readout-card.dark { border-top-color: var(--gcc-dark); }
+    .readout-title { font-size: 0.76rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); }
+    .readout-value { font-family: "Courier New", Courier, monospace; font-size: 1.38rem; font-weight: 800; margin-top: 0.25rem; color: var(--gcc-dark); }
+    .readout-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem; }
+
+    /* Main Visual Panels */
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.6rem;
+      margin-bottom: 1rem;
+    }
+    .panel-title { font-weight: 800; font-size: 1.05rem; color: var(--gcc-dark); }
+    .phase-pill {
+      font-family: monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: var(--gcc-cream);
+      border: 1px solid var(--gcc-dark);
+    }
+
+    .svg-wrap { width: 100%; overflow-x: auto; text-align: center; }
+
+    /* Bitstream strip */
+    .bitstream-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: #faf8f5;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 0.6rem 0.9rem;
+      margin-top: 0.85rem;
+      overflow-x: auto;
+      font-family: monospace;
+    }
+    .bit-label { font-weight: 700; font-size: 0.82rem; color: var(--text-muted); white-space: nowrap; }
+    .bit-cells { display: flex; gap: 3px; }
+    .bit-cell {
+      width: 20px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 3px;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+    .bit-1 { background: var(--gcc-accent); color: #242021; }
+    .bit-0 { background: #242021; color: #f8f4ee; }
+
+    /* Explanation Box */
+    .notes-box {
+      background: var(--gcc-cream);
+      border-left: 5px solid var(--gcc-teal);
+      border-radius: 6px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .notes-box h3 { margin-top: 0; color: var(--gcc-dark); }
+    .notes-box p { margin-bottom: 0.65rem; }
+    .notes-box code {
+      background: #eae2d6;
+      padding: 0.15rem 0.4rem;
+      border-radius: 3px;
+      font-weight: bold;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Header -->
+  <header class="gcc-nav">
+    <a href="index.html" class="gcc-brand">
+      <svg width="38" height="38" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <rect width="100" height="100" rx="12" fill="#242021"/>
+        <path d="M12 62 C 32 18, 72 18, 88 72 C 70 30, 36 30, 22 65 Z" fill="#f8f4ee"/>
+      </svg>
+      <div class="gcc-brand-text">
+        <span class="gcc-brand-title">Glasgow Clyde College</span>
+        <span class="gcc-brand-sub">HND Electronic Engineering &bull; ADC Suite</span>
+      </div>
+    </a>
+    <nav aria-label="ADC Simulations Navigation">
+      <ul class="gcc-links">
+        <li><a href="index.html" class="home-btn">Theory &amp; Index</a></li>
+        <li><a href="flash-adc.html">1. Flash</a></li>
+        <li><a href="counter-adc.html">2. Staircase</a></li>
+        <li><a href="tracking-adc.html">3. Tracking</a></li>
+        <li><a href="sar-adc.html">4. SAR</a></li>
+        <li><a href="dual-slope-adc.html">5. Dual-Slope</a></li>
+        <li><a href="sigma-delta-adc.html" class="active">6. Sigma-Delta</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Title Banner -->
+  <div class="sim-header">
+    <h1>1st-Order Sigma-Delta (&Sigma;&Delta;) Oversampling ADC Simulation</h1>
+    <p>Modulator Loop &amp; Digital Decimation Filter &bull; V<sub>ref</sub> = &plusmn;1.00 V &bull; Pulse-Density Modulation (PDM)</p>
+  </div>
+
+  <div class="container">
+
+    <!-- Interactive Controls -->
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Analogue Input (V<sub>in</sub>):</span>
+          <span class="val-badge" id="vinReadout">+0.50 V</span>
+        </div>
+        <input type="range" id="vinSlider" min="-1.00" max="1.00" step="0.05" value="0.50" />
+        <div class="btn-row">
+          <button type="button" id="modeDc" class="active-opt" onclick="setSignalMode('DC')">DC Level</button>
+          <button type="button" id="modeSine" onclick="setSignalMode('SINE')">Slow Sine Wave</button>
+          <button type="button" onclick="setDcPreset(-0.50)">&minus;0.50 V</button>
+          <button type="button" onclick="setDcPreset(0.00)">0.00 V</button>
+          <button type="button" onclick="setDcPreset(0.75)">+0.75 V</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span>Oversampling Ratio (OSR):</span></div>
+        <div class="btn-row">
+          <button type="button" id="osr16" onclick="setOsr(16)">16x (4-Bit Window)</button>
+          <button type="button" id="osr32" class="active-opt" onclick="setOsr(32)">32x (5-Bit Window)</button>
+          <button type="button" id="osr64" onclick="setOsr(64)">64x (6-Bit Window)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span>Oversample Clock (f<sub>os</sub>):</span></div>
+        <div class="btn-row">
+          <button type="button" class="primary" onclick="stepClock()">Step 1 Oversample Clock</button>
+          <button type="button" class="dark" id="btnPause" onclick="togglePause()">Pause</button>
+          <button type="button" onclick="resetSim()">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Telemetry Readout Cards -->
+    <div class="readout-grid">
+      <div class="readout-card">
+        <div class="readout-title">Analogue Input (V<sub>in</sub>)</div>
+        <div class="readout-value" id="cardVin">+0.50 V</div>
+        <div class="readout-sub" id="cardModeSub">Mode: Constant DC (&plusmn;1.00 V Span)</div>
+      </div>
+      <div class="readout-card coral">
+        <div class="readout-title">Integrator Output (V<sub>int</sub>)</div>
+        <div class="readout-value" id="cardVint">+0.25 V</div>
+        <div class="readout-sub" id="cardDiffSub">&Delta; = V<sub>in</sub> &minus; V<sub>dac</sub> = &minus;0.50 V</div>
+      </div>
+      <div class="readout-card dark">
+        <div class="readout-title">Current Bitstream Pulse</div>
+        <div class="readout-value" id="cardBit">1 (+1.00 V)</div>
+        <div class="readout-sub" id="cardClkCount">Oversample Clock #0</div>
+      </div>
+      <div class="readout-card">
+        <div class="readout-title">Ones-Density Ratio (OSR)</div>
+        <div class="readout-value" id="cardDensity">24 / 32 (75.0%)</div>
+        <div class="readout-sub">Expected: (V<sub>in</sub> + V<sub>ref</sub>) / 2V<sub>ref</sub></div>
+      </div>
+      <div class="readout-card coral">
+        <div class="readout-title">Decimated Digital Output</div>
+        <div class="readout-value" id="cardDecimated">+0.500 V</div>
+        <div class="readout-sub" id="cardBinWord">Binary: 11000 (24)</div>
+      </div>
+    </div>
+
+    <!-- ANSI / IEEE 315 Schematic Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">ANSI / IEEE 315 1st-Order Sigma-Delta (&Sigma;&Delta;) Modulator &amp; Decimator Schematic</span>
+        <span class="phase-pill" id="loopStatusBadge">MODULATOR LOOP: ACTIVE (f_os)</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="schematicSvg" width="1080" height="360" viewBox="0 0 1080 360" style="max-width:100%; height:auto;">
+          <defs>
+            <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 1 L10 5 L0 9 z" fill="#242021"/>
+            </marker>
+            <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 1 L10 5 L0 9 z" fill="#2a7b76"/>
+            </marker>
+            <marker id="arrCoral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 1 L10 5 L0 9 z" fill="#d97757"/>
+            </marker>
+          </defs>
+
+          <!-- Dashed Boundary: Analogue Sigma-Delta Modulator vs Digital Decimation Filter -->
+          <rect x="125" y="18" width="595" height="325" rx="10" fill="none" stroke="#2a7b76" stroke-width="1.8" stroke-dasharray="6,4"/>
+          <text x="140" y="38" font-family="sans-serif" font-size="11" font-weight="bold" fill="#2a7b76">ANALOGUE 1ST-ORDER &Sigma;&Delta; MODULATOR (1-BIT)</text>
+
+          <rect x="745" y="18" width="320" height="325" rx="10" fill="none" stroke="#242021" stroke-width="1.8" stroke-dasharray="6,4"/>
+          <text x="760" y="38" font-family="sans-serif" font-size="11" font-weight="bold" fill="#242021">DIGITAL DECIMATION &amp; FILTERING</text>
+
+          <!-- 1. Analogue Input Vin -->
+          <text x="15" y="112" font-family="monospace" font-size="13" font-weight="bold" fill="#2a7b76">Vin(t)</text>
+          <text id="schVinVal" x="15" y="130" font-family="monospace" font-size="12" font-weight="bold" fill="#242021">+0.50 V</text>
+          <line x1="75" y1="118" x2="152" y2="118" stroke="#2a7b76" stroke-width="2.5" marker-end="url(#arrTeal)"/>
+
+          <!-- 2. Summing Junction (Difference Node: Vin - Vdac) -->
+          <circle cx="180" cy="118" r="24" fill="#f8f4ee" stroke="#242021" stroke-width="2.5"/>
+          <text x="180" y="123" text-anchor="middle" font-family="serif" font-size="20" font-weight="bold">&Sigma;</text>
+          <text x="163" y="113" font-family="monospace" font-size="12" font-weight="bold" fill="#2a7b76">+</text>
+          <text x="175" y="138" font-family="monospace" font-size="14" font-weight="bold" fill="#d97757">&minus;</text>
+          <text x="180" y="84" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="bold">DIFFERENCE</text>
+
+          <!-- Error Signal Wire (e = Vin - Vdac) -->
+          <line x1="204" y1="118" x2="290" y2="118" stroke="#242021" stroke-width="2.5" marker-end="url(#arrDark)"/>
+          <text id="schErrVal" x="247" y="108" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#242021">&Delta; = -0.50V</text>
+
+          <!-- 3. Analogue Integrator Block -->
+          <rect x="295" y="75" width="145" height="86" rx="6" fill="#f8f4ee" stroke="#2a7b76" stroke-width="2.5"/>
+          <text x="367" y="98" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold">INTEGRATOR</text>
+          <text x="367" y="126" text-anchor="middle" font-family="serif" font-size="24" font-weight="bold" fill="#2a7b76">&int; dt</text>
+          <text id="schVintVal" x="367" y="149" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#242021">Vint = +0.25 V</text>
+
+          <!-- Integrator Output Wire to 1-Bit Quantiser -->
+          <line x1="440" y1="118" x2="515" y2="118" stroke="#2a7b76" stroke-width="2.5" marker-end="url(#arrTeal)"/>
+
+          <!-- 4. 1-Bit Quantiser (Clocked Comparator) -->
+          <polygon points="520,73 520,163 615,118" fill="#f8f4ee" stroke="#242021" stroke-width="2.5"/>
+          <text x="533" y="106" font-family="monospace" font-size="15" font-weight="bold" fill="#2a7b76">+</text>
+          <text x="533" y="142" font-family="monospace" font-size="15" font-weight="bold" fill="#5a5350">&minus;</text>
+          <text x="568" y="62" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold">1-BIT QUANTISER</text>
+
+          <!-- Ground Reference (0 V) to Comparator (-) -->
+          <line x1="485" y1="136" x2="520" y2="136" stroke="#242021" stroke-width="2"/>
+          <line x1="485" y1="136" x2="485" y2="152" stroke="#242021" stroke-width="2"/>
+          <line x1="477" y1="152" x2="493" y2="152" stroke="#242021" stroke-width="2"/>
+          <line x1="480" y1="156" x2="490" y2="156" stroke="#242021" stroke-width="1.5"/>
+          <text x="468" y="140" text-anchor="end" font-family="monospace" font-size="10" font-weight="bold">0V</text>
+
+          <!-- Oversample Clock f_os into Quantiser -->
+          <line x1="565" y1="185" x2="565" y2="145" stroke="#d97757" stroke-width="2" marker-end="url(#arrCoral)"/>
+          <text x="565" y="198" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#d97757">CLK (f_os)</text>
+
+          <!-- 1-Bit PDM Bitstream Output Wire -->
+          <line id="wirePdm" x1="615" y1="118" x2="770" y2="118" stroke="#d97757" stroke-width="3" marker-end="url(#arrCoral)"/>
+          <circle cx="670" cy="118" r="4.5" fill="#242021"/>
+          <rect id="schBitPill" x="642" y="84" width="56" height="22" rx="4" fill="#d97757"/>
+          <text id="schBitText" x="670" y="99" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#242021">BIT: 1</text>
+          <text x="732" y="108" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#5a5350">PDM STREAM</text>
+
+          <!-- Feedback Branch down to 1-Bit DAC -->
+          <line id="wireFbDown" x1="670" y1="118" x2="670" y2="275" stroke="#d97757" stroke-width="2.5"/>
+          <line id="wireFbLeft" x1="670" y1="275" x2="485" y2="275" stroke="#d97757" stroke-width="2.5" marker-end="url(#arrCoral)"/>
+
+          <!-- 5. 1-Bit Feedback DAC (+/- Vref) -->
+          <rect x="295" y="238" width="185" height="74" rx="6" fill="#f8f4ee" stroke="#d97757" stroke-width="2.5"/>
+          <text x="387" y="260" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold">1-BIT FEEDBACK DAC</text>
+          <text id="schDacOut" x="387" y="281" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#d97757">Vdac = +1.00 V</text>
+          <text x="387" y="300" text-anchor="middle" font-family="monospace" font-size="10" fill="#5a5350">Bit 1 &rarr; +1V | Bit 0 &rarr; &minus;1V</text>
+
+          <!-- Feedback Wire from 1-Bit DAC back to Summing Junction (-) -->
+          <polyline points="295,275 180,275 180,146" fill="none" stroke="#d97757" stroke-width="2.5" marker-end="url(#arrCoral)"/>
+
+          <!-- 6. Digital Decimation Filter (Moving Average / Counter) -->
+          <rect x="775" y="70" width="185" height="105" rx="6" fill="#f8f4ee" stroke="#242021" stroke-width="2.5"/>
+          <text x="867" y="94" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold">DECIMATION FILTER</text>
+          <text x="867" y="112" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#5a5350">(Moving Average / Counter)</text>
+          <text id="schDecRatio" x="867" y="136" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#2a7b76">Ones: 24 / 32</text>
+          <text id="schDecVolt" x="867" y="158" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#242021">Dout = +0.500 V</text>
+
+          <!-- Multi-bit Decimated Output Arrow -->
+          <line x1="960" y1="122" x2="1045" y2="122" stroke="#242021" stroke-width="3.5" marker-end="url(#arrDark)"/>
+          <line x1="992" y1="130" x2="1002" y2="114" stroke="#242021" stroke-width="2"/>
+          <text id="schBusWidth" x="997" y="108" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold">5</text>
+          <text x="1028" y="142" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold">f_nyq</text>
+
+          <!-- Decimation formula note inside digital section -->
+          <rect x="775" y="210" width="265" height="95" rx="6" fill="#faf8f5" stroke="#dcd6ce" stroke-width="1.5"/>
+          <text x="907" y="232" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#242021">Pulse-Density Decoding</text>
+          <text x="907" y="254" text-anchor="middle" font-family="monospace" font-size="11" fill="#2a7b76">V_est = Vref &middot; (2&middot;K/OSR &minus; 1)</text>
+          <text x="907" y="275" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#5a5350">K = count of '1's in OSR window</text>
+          <text x="907" y="292" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#5a5350">Downsamples rate by factor of OSR</text>
+        </svg>
+      </div>
+
+      <!-- Live Rolling PDM Bitstream Strip -->
+      <div class="bitstream-bar">
+        <span class="bit-label" id="bitWindowLabel">LATEST 32 PDM BITS (OLDEST &rarr; NEWEST):</span>
+        <div class="bit-cells" id="bitCellsContainer"></div>
+      </div>
+    </div>
+
+    <!-- Synchronised Real-Time Waveform Diagram -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Synchronised Modulator Waveforms (Analogue Input, Integrator Ramp &amp; 1-Bit PDM Stream)</span>
+        <span class="phase-pill" id="waveWindowPill">Displaying Last 64 Oversample Clocks</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="waveformSvg" width="1080" height="390" viewBox="0 0 1080 390" style="max-width:100%; height:auto;"></svg>
+      </div>
+    </div>
+
+    <!-- HND Engineering Notes -->
+    <div class="notes-box">
+      <h3>HND Electronic Engineering &mdash; Oversampling &amp; Noise Shaping Theory</h3>
+      <p><strong>1. How Pulse-Density Modulation (PDM) Encodes Amplitude:</strong> On every oversampling clock tick (<code>f<sub>os</sub></code>), the integrator accumulates the difference error <code>V<sub>in</sub> &minus; V<sub>dac</sub></code>. Whenever the integrator output crosses <code>0 V</code>, the 1-bit comparator flips state, feeding back either <code>+V<sub>ref</sub></code> (for bit <code>1</code>) or <code>&minus;V<sub>ref</sub></code> (for bit <code>0</code>) to drive the integrator back toward zero. Consequently, the average density of <code>1</code>s in the bitstream equals <code>(V<sub>in</sub> + V<sub>ref</sub>) / (2V<sub>ref</sub>)</code>.</p>
+      <p><strong>2. Oversampling Gain (+3 dB per Octave):</strong> Sampling far above the Nyquist rate spreads total quantisation noise power across a much wider frequency band (<code>0</code> to <code>f<sub>os</sub> / 2</code>). When the digital decimation filter removes out-of-band noise above the signal bandwidth, in-band SNR improves by <strong>3 dB</strong> (0.5 bits) every time the OSR doubles.</p>
+      <p><strong>3. Quantisation Noise Shaping (+9 dB per Octave):</strong> Because the integrator sits in the forward path ahead of the 1-bit quantiser, it acts as a low-pass filter for the input signal <em>V<sub>in</sub></em> while acting as a <strong>high-pass filter</strong> for quantisation noise. Noise is pushed out of the baseband into high frequencies where the digital decimation filter strips it away, yielding <strong>+9 dB</strong> (1.5 effective bits) per doubling of OSR in a 1st-order modulator.</p>
+    </div>
+
+  </div>
+
+  <footer>
+    Glasgow Clyde College &bull; HND Electronic Engineering &bull; 1st-Order Sigma-Delta (&Sigma;&Delta;) Oversampling ADC Simulation
+  </footer>
+
+  <script>
+    const VREF = 1.0;
+    const MAX_HISTORY = 64;
+
+    let signalMode = "DC"; // "DC" or "SINE"
+    let dcVin = 0.50;
+    let osr = 32;
+    let paused = false;
+    let clockTick = 0;
+
+    // Modulator state
+    let vint = 0.0;
+    let currentBit = 1;
+    let lastVin = 0.50;
+    let lastDiff = -0.50;
+
+    // Rolling history of samples: { tick, vin, vintBefore, vintAfter, bit }
+    let history = [];
+    let timer = null;
+
+    function getInstantVin(tick) {
+      if (signalMode === "DC") {
+        return dcVin;
+      } else {
+        // Slow sine wave over 96 oversample clocks so density modulation is clearly visible
+        const val = 0.85 * Math.sin((2 * Math.PI * tick) / 96);
+        return Math.round(val * 100) / 100;
+      }
+    }
+
+    function stepModulator(recordTick) {
+      const vinNow = getInstantVin(recordTick);
+      // 1-bit quantiser evaluates integrator state at clock edge
+      const bitOut = vint >= 0 ? 1 : 0;
+      const vdac = bitOut === 1 ? VREF : -VREF;
+      const diff = vinNow - vdac;
+
+      // Discrete-time 1st-order integrator update: Vint[n+1] = Vint[n] + 0.5 * (Vin[n] - Vdac[n])
+      const vintPrev = vint;
+      vint = vint + 0.5 * diff;
+      // Clamp integrator to realistic op-amp supply rails (+/- 2.0 V)
+      vint = Math.max(-2.0, Math.min(2.0, vint));
+
+      currentBit = bitOut;
+      lastVin = vinNow;
+      lastDiff = diff;
+
+      history.push({
+        tick: recordTick,
+        vin: vinNow,
+        vintPrev: vintPrev,
+        vintAfter: vint,
+        bit: bitOut
+      });
+
+      if (history.length > MAX_HISTORY) {
+        history.shift();
+      }
+    }
+
+    function resetSim() {
+      clockTick = 0;
+      vint = 0.0;
+      history = [];
+      // Pre-fill one full OSR window so the decimation readout is immediately meaningful
+      for (let i = 0; i < osr; i++) {
+        clockTick = i + 1;
+        stepModulator(clockTick);
+      }
+      updateUI();
+    }
+
+    function stepClock() {
+      clockTick += 1;
+      stepModulator(clockTick);
+      updateUI();
+    }
+
+    function togglePause() {
+      paused = !paused;
+      document.getElementById("btnPause").textContent = paused ? "Resume" : "Pause";
+      document.getElementById("loopStatusBadge").textContent = paused
+        ? "MODULATOR LOOP: PAUSED"
+        : "MODULATOR LOOP: ACTIVE (f_os)";
+    }
+
+    function setSignalMode(mode) {
+      signalMode = mode;
+      document.getElementById("modeDc").classList.toggle("active-opt", mode === "DC");
+      document.getElementById("modeSine").classList.toggle("active-opt", mode === "SINE");
+      document.getElementById("vinSlider").disabled = (mode === "SINE");
+      resetSim();
+    }
+
+    function setDcPreset(val) {
+      dcVin = val;
+      document.getElementById("vinSlider").value = val.toFixed(2);
+      if (signalMode !== "DC") {
+        setSignalMode("DC");
+      } else {
+        resetSim();
+      }
+    }
+
+    function setOsr(newOsr) {
+      osr = newOsr;
+      document.getElementById("osr16").classList.toggle("active-opt", newOsr === 16);
+      document.getElementById("osr32").classList.toggle("active-opt", newOsr === 32);
+      document.getElementById("osr64").classList.toggle("active-opt", newOsr === 64);
+      resetSim();
+    }
+
+    document.getElementById("vinSlider").addEventListener("input", (e) => {
+      dcVin = parseFloat(e.target.value);
+      if (signalMode === "DC") {
+        resetSim();
+      }
+    });
+
+    function formatSigned(v, decimals = 2) {
+      const sign = v >= 0 ? "+" : "−";
+      return sign + Math.abs(v).toFixed(decimals) + " V";
+    }
+
+    function updateUI() {
+      // Calculate moving average over the latest OSR bits
+      const windowSlice = history.slice(-osr);
+      const countOnes = windowSlice.reduce((acc, item) => acc + item.bit, 0);
+      const winLen = windowSlice.length || 1;
+      const densityPct = (countOnes / winLen) * 100;
+
+      // Reconstruct voltage from ones density: V_est = Vref * (2 * (K / OSR) - 1)
+      const vEst = VREF * (2 * (countOnes / osr) - 1);
+      const bitsWidth = Math.log2(osr);
+      const clampedCode = Math.max(0, Math.min(osr - 1, countOnes));
+      const binStr = clampedCode.toString(2).padStart(bitsWidth, "0");
+
+      // Controls readout
+      document.getElementById("vinReadout").textContent = formatSigned(lastVin, 2);
+
+      // Telemetry Cards
+      document.getElementById("cardVin").textContent = formatSigned(lastVin, 2);
+      document.getElementById("cardModeSub").textContent =
+        signalMode === "DC" ? "Mode: Constant DC (±1.00 V Span)" : "Mode: 0.85 Vpk Slow Sine Wave";
+
+      document.getElementById("cardVint").textContent = formatSigned(vint, 2);
+      document.getElementById("cardDiffSub").textContent =
+        `Δ = Vin − Vdac = ${formatSigned(lastDiff, 2)}`;
+
+      const vdacNow = currentBit === 1 ? VREF : -VREF;
+      document.getElementById("cardBit").textContent = `${currentBit} (${formatSigned(vdacNow, 2)})`;
+      document.getElementById("cardClkCount").textContent = `Oversample Clock #${clockTick}`;
+
+      document.getElementById("cardDensity").textContent = `${countOnes} / ${osr} (${densityPct.toFixed(1)}%)`;
+      document.getElementById("cardDecimated").textContent = formatSigned(vEst, 3);
+      document.getElementById("cardBinWord").textContent = `Binary: ${binStr} (${countOnes}/${osr})`;
+
+      // Update Schematic Live Values
+      document.getElementById("schVinVal").textContent = formatSigned(lastVin, 2);
+      document.getElementById("schErrVal").textContent = `Δ = ${formatSigned(lastDiff, 2)}`;
+      document.getElementById("schVintVal").textContent = `Vint = ${formatSigned(vint, 2)}`;
+      document.getElementById("schBitText").textContent = `BIT: ${currentBit}`;
+      document.getElementById("schBitPill").setAttribute("fill", currentBit === 1 ? "#d97757" : "#242021");
+      document.getElementById("schBitText").setAttribute("fill", currentBit === 1 ? "#242021" : "#f8f4ee");
+      document.getElementById("schDacOut").textContent = `Vdac = ${formatSigned(vdacNow, 2)}`;
+      document.getElementById("schDecRatio").textContent = `Ones: ${countOnes} / ${osr}`;
+      document.getElementById("schDecVolt").textContent = `Dout = ${formatSigned(vEst, 3)}`;
+      document.getElementById("schBusWidth").textContent = bitsWidth;
+
+      // Update Rolling Bitstream Strip
+      document.getElementById("bitWindowLabel").textContent = `LATEST ${osr} PDM BITS (DECIMATION WINDOW):`;
+      const container = document.getElementById("bitCellsContainer");
+      container.innerHTML = windowSlice
+        .map((s) => `<span class="bit-cell ${s.bit === 1 ? "bit-1" : "bit-0"}">${s.bit}</span>`)
+        .join("");
+
+      renderWaveforms();
+    }
+
+    function renderWaveforms() {
+      const svg = document.getElementById("waveformSvg");
+      const leftPad = 95;
+      const rightPad = 35;
+      const plotW = 1080 - leftPad - rightPad; // 950px
+      const stepW = plotW / MAX_HISTORY;
+
+      // Track 1: Analogue Input Vin(t) (-1.0V to +1.0V) -> y: 28 to 118
+      const t1Top = 28;
+      const t1Bot = 118;
+      const t1Mid = (t1Top + t1Bot) / 2; // 73
+      const t1HalfH = (t1Bot - t1Top) / 2; // 45px per 1.0V
+
+      // Track 2: Integrator Output Vint(t) (-1.5V to +1.5V) -> y: 152 to 256
+      const t2Top = 152;
+      const t2Bot = 256;
+      const t2Mid = (t2Top + t2Bot) / 2; // 204
+      const t2HalfH = (t2Bot - t2Top) / 2; // 52px per 1.5V
+
+      // Track 3: 1-Bit PDM Bitstream -> y: 292 to 348
+      const t3Top = 292;
+      const t3Bot = 348;
+
+      let out = "";
+
+      // Highlight active OSR decimation window on the right side
+      const osrHighlightW = osr * stepW;
+      const xOsrStart = leftPad + plotW - osrHighlightW;
+      out += `<rect x="${xOsrStart}" y="${t1Top}" width="${osrHighlightW}" height="${t3Bot - t1Top}" fill="#2a7b76" fill-opacity="0.07"/>`;
+      out += `<line x1="${xOsrStart}" y1="${t1Top}" x2="${xOsrStart}" y2="${t3Bot}" stroke="#2a7b76" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+      out += `<text x="${xOsrStart + 6}" y="${t1Top + 13}" font-family="monospace" font-size="10" font-weight="bold" fill="#2a7b76">ACTIVE OSR WINDOW (${osr} CLKS)</text>`;
+
+      // --- TRACK 1: Vin(t) ---
+      out += `<text x="15" y="20" font-family="sans-serif" font-size="12" font-weight="bold" fill="#242021">1. Analogue Input Signal Vin(t) [&plusmn;1.00 V]</text>`;
+      out += `<line x1="${leftPad}" y1="${t1Top}" x2="${leftPad + plotW}" y2="${t1Top}" stroke="#e2dcd4"/>`;
+      out += `<line x1="${leftPad}" y1="${t1Mid}" x2="${leftPad + plotW}" y2="${t1Mid}" stroke="#cfc7bf" stroke-dasharray="3,3"/>`;
+      out += `<line x1="${leftPad}" y1="${t1Bot}" x2="${leftPad + plotW}" y2="${t1Bot}" stroke="#e2dcd4"/>`;
+      out += `<text x="${leftPad - 10}" y="${t1Top + 4}" text-anchor="end" font-family="monospace" font-size="10" fill="#5a5350">+1.0V</text>`;
+      out += `<text x="${leftPad - 10}" y="${t1Mid + 4}" text-anchor="end" font-family="monospace" font-size="10" fill="#5a5350">0.0V</text>`;
+      out += `<text x="${leftPad - 10}" y="${t1Bot + 4}" text-anchor="end" font-family="monospace" font-size="10" fill="#5a5350">&minus;1.0V</text>`;
+
+      let vinPts = [];
+      const offsetSlots = MAX_HISTORY - history.length;
+      for (let i = 0; i < history.length; i++) {
+        const x = leftPad + (offsetSlots + i + 0.5) * stepW;
+        const y = t1Mid - (history[i].vin / VREF) * t1HalfH;
+        vinPts.push(`${x},${y}`);
+      }
+      if (vinPts.length > 1) {
+        out += `<polyline points="${vinPts.join(" ")}" fill="none" stroke="#2b5b84" stroke-width="2.5"/>`;
+      }
+
+      // --- TRACK 2: Integrator Output Vint(t) ---
+      out += `<text x="15" y="143" font-family="sans-serif" font-size="12" font-weight="bold" fill="#242021">2. Analogue Integrator Output Vint(t) [Comparator Threshold = 0.0 V]</text>`;
+      out += `<line x1="${leftPad}" y1="${t2Top}" x2="${leftPad + plotW}" y2="${t2Top}" stroke="#e2dcd4"/>`;
+      out += `<line x1="${leftPad}" y1="${t2Mid}" x2="${leftPad + plotW}" y2="${t2Mid}" stroke="#d97757" stroke-width="1.3" stroke-dasharray="5,3"/>`;
+      out += `<line x1="${leftPad}" y1="${t2Bot}" x2="${leftPad + plotW}" y2="${t2Bot}" stroke="#e2dcd4"/>`;
+      out += `<text x="${leftPad - 10}" y="${t2Top + 4}" text-anchor="end" font-family="monospace" font-size="10" fill="#5a5350">+1.5V</text>`;
+      out += `<text x="${leftPad - 10}" y="${t2Mid + 4}" text-anchor="end" font-family="monospace" font-size="10" font-weight="bold" fill="#d97757">0.0V</text>`;
+      out += `<text x="${leftPad - 10}" y="${t2Bot + 4}" text-anchor="end" font-family="monospace" font-size="10" fill="#5a5350">&minus;1.5V</text>`;
+
+      let intPts = [];
+      for (let i = 0; i < history.length; i++) {
+        const x0 = leftPad + (offsetSlots + i) * stepW;
+        const x1 = leftPad + (offsetSlots + i + 1) * stepW;
+        const y0 = t2Mid - (Math.max(-1.5, Math.min(1.5, history[i].vintPrev)) / 1.5) * t2HalfH;
+        const y1 = t2Mid - (Math.max(-1.5, Math.min(1.5, history[i].vintAfter)) / 1.5) * t2HalfH;
+        if (i === 0) intPts.push(`${x0},${y0}`);
+        intPts.push(`${x1},${y1}`);
+      }
+      if (intPts.length > 1) {
+        out += `<polyline points="${intPts.join(" ")}" fill="none" stroke="#2a7b76" stroke-width="2.5"/>`;
+      }
+
+      // --- TRACK 3: 1-Bit PDM Bitstream ---
+      out += `<text x="15" y="281" font-family="sans-serif" font-size="12" font-weight="bold" fill="#242021">3. 1-Bit Pulse-Density Modulated (PDM) Output Bitstream</text>`;
+      out += `<line x1="${leftPad}" y1="${t3Top}" x2="${leftPad + plotW}" y2="${t3Top}" stroke="#e2dcd4"/>`;
+      out += `<line x1="${leftPad}" y1="${t3Bot}" x2="${leftPad + plotW}" y2="${t3Bot}" stroke="#e2dcd4"/>`;
+      out += `<text x="${leftPad - 10}" y="${t3Top + 6}" text-anchor="end" font-family="monospace" font-size="10" font-weight="bold" fill="#d97757">1 (+Vref)</text>`;
+      out += `<text x="${leftPad - 10}" y="${t3Bot}" text-anchor="end" font-family="monospace" font-size="10" font-weight="bold" fill="#242021">0 (&minus;Vref)</text>`;
+
+      let pdmPts = [];
+      for (let i = 0; i < history.length; i++) {
+        const x0 = leftPad + (offsetSlots + i) * stepW;
+        const x1 = leftPad + (offsetSlots + i + 1) * stepW;
+        const yBit = history[i].bit === 1 ? t3Top : t3Bot;
+        pdmPts.push(`${x0},${yBit}`);
+        pdmPts.push(`${x1},${yBit}`);
+
+        // Draw bit numeral inside wide slots
+        if (stepW >= 12) {
+          out += `<text x="${(x0 + x1) / 2}" y="${t3Bot + 14}" text-anchor="middle" font-family="monospace" font-size="9" font-weight="bold" fill="${history[i].bit === 1 ? "#d97757" : "#5a5350"}">${history[i].bit}</text>`;
+        }
+      }
+      if (pdmPts.length > 1) {
+        out += `<polyline points="${pdmPts.join(" ")}" fill="none" stroke="#d97757" stroke-width="2.5"/>`;
+      }
+
+      out += `<text x="${leftPad + plotW / 2}" y="382" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#242021">Oversampling Clock Cycles (f_os)</text>`;
+
+      svg.innerHTML = out;
+    }
+
+    // Initialize simulation
+    resetSim();
+    timer = setInterval(() => {
+      if (!paused) {
+        stepClock();
+      }
+    }, 320);
+  </script>
+</body>
+</html>

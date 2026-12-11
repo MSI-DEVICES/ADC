@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HND Self-Assessment Quiz &amp; ADC Architecture Selector &mdash; Glasgow Clyde College</title>
+  <style>
+    :root {
+      --gcc-dark: #242021;
+      --gcc-cream: #f8f4ee;
+      --gcc-accent: #d97757;
+      --gcc-blue: #2b5b84;
+      --gcc-teal: #2a7b76;
+      --gcc-red: #b83b2b;
+      --gcc-green: #2a7b56;
+      --bg-page: #f4f1ec;
+      --card-bg: #ffffff;
+      --border-color: #dcd6ce;
+      --text-main: #242021;
+      --text-muted: #5a5350;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.58;
+    }
+
+    /* Navigation Header */
+    .gcc-nav {
+      background-color: var(--gcc-dark);
+      color: var(--gcc-cream);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--gcc-accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+    .gcc-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--gcc-cream);
+    }
+    .gcc-brand-text { display: flex; flex-direction: column; }
+    .gcc-brand-title { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.5px; text-transform: uppercase; }
+    .gcc-brand-sub { font-size: 0.75rem; color: #c8c0b8; }
+    .gcc-links { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; margin: 0; padding: 0; }
+    .gcc-links a {
+      color: var(--gcc-cream);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.42rem 0.65rem;
+      border-radius: 4px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .gcc-links a:hover, .gcc-links a.active { background-color: var(--gcc-cream); color: var(--gcc-dark); }
+    .gcc-links a.home-btn { background-color: var(--gcc-accent); color: #242021; }
+
+    /* Sub-header Banner */
+    .sim-header {
+      background-color: var(--gcc-dark);
+      color: var(--gcc-cream);
+      padding: 1.75rem 1.5rem;
+      text-align: center;
+      border-bottom: 1px solid #3a3436;
+    }
+    .sim-header h1 { margin: 0 0 0.35rem; font-size: 1.85rem; }
+    .sim-header p { margin: 0; color: #cfc7bf; font-size: 0.98rem; max-width: 780px; margin-inline: auto; }
+
+    .container {
+      max-width: 1140px;
+      margin: 1.75rem auto;
+      padding: 0 1.25rem;
+    }
+
+    section {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.75rem 2rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    h2 {
+      margin-top: 0;
+      color: var(--gcc-dark);
+      border-bottom: 2px solid var(--gcc-accent);
+      padding-bottom: 0.4rem;
+      font-size: 1.45rem;
+    }
+
+    /* ADC Architecture Selector Styling */
+    .selector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.15rem;
+      margin: 1.25rem 0;
+    }
+    .field-box {
+      background: var(--gcc-cream);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 0.9rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .field-box label {
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--gcc-dark);
+    }
+    select {
+      padding: 0.5rem 0.65rem;
+      border-radius: 5px;
+      border: 1px solid #b8b0a6;
+      background: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--gcc-dark);
+      cursor: pointer;
+    }
+
+    .rec-result {
+      margin-top: 1.25rem;
+      background: #faf8f5;
+      border: 2px solid var(--gcc-teal);
+      border-radius: 8px;
+      padding: 1.35rem 1.5rem;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 1.25rem;
+      align-items: center;
+    }
+    @media (max-width: 720px) {
+      .rec-result { grid-template-columns: 1fr; }
+    }
+    .rec-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 0.22rem 0.6rem;
+      border-radius: 4px;
+      background: #e1f0e8;
+      color: #1b5e3a;
+      margin-bottom: 0.4rem;
+    }
+    .rec-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--gcc-dark);
+      margin: 0 0 0.35rem;
+    }
+    .rec-desc {
+      margin: 0 0 0.5rem;
+      font-size: 0.94rem;
+      color: var(--text-main);
+    }
+    .rec-runnerup {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .btn-launch {
+      display: inline-block;
+      padding: 0.75rem 1.25rem;
+      background: var(--gcc-dark);
+      color: var(--gcc-cream);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+      border-radius: 6px;
+      white-space: nowrap;
+      transition: 0.2s;
+      text-align: center;
+    }
+    .btn-launch:hover {
+      background: var(--gcc-accent);
+      color: var(--gcc-dark);
+    }
+
+    /* Quiz Controls & Score Bar */
+    .quiz-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      background: var(--gcc-cream);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 0.85rem 1.2rem;
+      margin-bottom: 1.5rem;
+    }
+    .score-display {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--gcc-dark);
+    }
+    .quiz-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    button {
+      border: 1px solid var(--gcc-dark);
+      background: #ffffff;
+      color: var(--gcc-dark);
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover { background: #ebe4da; }
+    button.primary {
+      background: var(--gcc-accent);
+      border-color: var(--gcc-accent);
+      color: var(--gcc-dark);
+    }
+    button.primary:hover { background: #e6896b; }
+
+    /* Question Cards */
+    .q-card {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.25rem 1.4rem;
+      margin-bottom: 1.25rem;
+      background: #ffffff;
+    }
+    .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 0.85rem;
+    }
+    .q-num {
+      font-weight: 800;
+      color: var(--gcc-blue);
+      font-size: 0.98rem;
+    }
+    .q-topic {
+      font-family: monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: var(--gcc-cream);
+      border: 1px solid var(--border-color);
+      padding: 0.18rem 0.55rem;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .opt-label {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.55rem 0.85rem;
+      border: 1px solid var(--border-color);
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.93rem;
+      transition: 0.15s;
+      background: #faf8f5;
+    }
+    .opt-label:hover { background: #f1ece4; }
+    .opt-label input[type="radio"] {
+      accent-color: var(--gcc-dark);
+      transform: scale(1.15);
+      cursor: pointer;
+    }
+    .opt-label.correct-opt {
+      background: #e1f0e8;
+      border-color: var(--gcc-green);
+      color: #164a30;
+      font-weight: 700;
+    }
+    .opt-label.wrong-opt {
+      background: #fde8e0;
+      border-color: var(--gcc-red);
+      color: #8f2416;
+    }
+
+    .q-feedback {
+      margin-top: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: 5px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .q-feedback.show-correct {
+      display: block;
+      background: #e1f0e8;
+      border-left: 4px solid var(--gcc-green);
+      color: #164a30;
+    }
+    .q-feedback.show-wrong {
+      display: block;
+      background: #fde8e0;
+      border-left: 4px solid var(--gcc-red);
+      color: #8f2416;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.75rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Header -->
+  <header class="gcc-nav">
+    <a href="index.html" class="gcc-brand">
+      <svg width="38" height="38" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <rect width="100" height="100" rx="12" fill="#242021"/>
+        <path d="M12 62 C 32 18, 72 18, 88 72 C 70 30, 36 30, 22 65 Z" fill="#f8f4ee"/>
+      </svg>
+      <div class="gcc-brand-text">
+        <span class="gcc-brand-title">Glasgow Clyde College</span>
+        <span class="gcc-brand-sub">HND Electronic Engineering &bull; ADC Suite</span>
+      </div>
+    </a>
+    <nav aria-label="ADC Simulations Navigation">
+      <ul class="gcc-links">
+        <li><a href="index.html" class="home-btn">Theory &amp; Index</a></li>
+        <li><a href="aliasing-demo.html">0. Aliasing</a></li>
+        <li><a href="flash-adc.html">1. Flash</a></li>
+        <li><a href="counter-adc.html">2. Staircase</a></li>
+        <li><a href="tracking-adc.html">3. Tracking</a></li>
+        <li><a href="sar-adc.html">4. SAR</a></li>
+        <li><a href="dual-slope-adc.html">5. Dual-Slope</a></li>
+        <li><a href="sigma-delta-adc.html">6. Sigma-Delta</a></li>
+        <li><a href="quiz-and-selector.html" class="active">Quiz &amp; Selector</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Sub-header Banner -->
+  <div class="sim-header">
+    <h1>HND Self-Assessment Quiz &amp; Engineering ADC Selector</h1>
+    <p>Interactive Architecture Recommender for Design Assignments &amp; 10-Question SQA HND Readiness Check</p>
+  </div>
+
+  <div class="container">
+
+    <!-- Part 1: Interactive ADC Architecture Recommender -->
+    <section>
+      <h2>1. Interactive ADC Architecture Recommender</h2>
+      <p>Specify your target engineering constraints below to identify the optimal ADC topology and launch its live circuit simulation:</p>
+
+      <div class="selector-grid">
+        <div class="field-box">
+          <label for="selSpeed">Required Sampling Rate / Speed</label>
+          <select id="selSpeed" onchange="updateRecommendation()">
+            <option value="ultra">Ultra-Fast (100 MSPS &ndash; GSPS, e.g. Radar / Scope)</option>
+            <option value="medium" selected>Medium-Fast (10 kSPS &ndash; 5 MSPS, e.g. MCU / Control)</option>
+            <option value="audio">Audio / Sensor Band (1 kSPS &ndash; 192 kSPS)</option>
+            <option value="slow">Slow / DC Precision (&lt; 100 Samples/s, e.g. DMM / Scale)</option>
+          </select>
+        </div>
+
+        <div class="field-box">
+          <label for="selRes">Target Bit Resolution</label>
+          <select id="selRes" onchange="updateRecommendation()">
+            <option value="low">Low (4 &ndash; 8 bits)</option>
+            <option value="mid" selected>Medium (10 &ndash; 16 bits)</option>
+            <option value="high">Ultra-High (18 &ndash; 24 bits)</option>
+          </select>
+        </div>
+
+        <div class="field-box">
+          <label for="selNoise">Noise &amp; Interference Priority</label>
+          <select id="selNoise" onchange="updateRecommendation()">
+            <option value="standard" selected>Standard Lab / Embedded Environment</option>
+            <option value="mains">50/60 Hz Mains Hum Rejection &amp; Component Stability</option>
+            <option value="antifilter">Relaxed Anti-Alias Filter / High Dynamic Range</option>
+          </select>
+        </div>
+
+        <div class="field-box">
+          <label for="selPower">Hardware / Power Budget</label>
+          <select id="selPower" onchange="updateRecommendation()">
+            <option value="balanced" selected>Balanced Cost &amp; Low Power</option>
+            <option value="minimal">Lowest Analogue Gate Count (Simple DC)</option>
+            <option value="unlimited">Speed Priority (High Power / Silicon Area OK)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="rec-result" id="recBox">
+        <div>
+          <span class="rec-badge">Recommended Architecture</span>
+          <h3 class="rec-title" id="recTitle">Successive Approximation (SAR) ADC</h3>
+          <p class="rec-desc" id="recDesc">Delivers a fixed N-clock binary search conversion with low power consumption and 10&ndash;16 bit resolution, making it the industry standard for microcontroller data acquisition.</p>
+          <div class="rec-runnerup" id="recRunnerUp">Alternative Option: Tracking (Servo) ADC (for continuous slow-varying signals)</div>
+        </div>
+        <a href="sar-adc.html" class="btn-launch" id="recLink">Open SAR Simulation &rarr;</a>
+      </div>
+    </section>
+
+    <!-- Part 2: Formative HND Self-Assessment Quiz -->
+    <section>
+      <h2>2. HND Electronic Engineering Self-Assessment Quiz (10 Questions)</h2>
+      <p>Select one answer per question and click <strong>Grade My Quiz</strong> for instant feedback and engineering explanations.</p>
+
+      <div class="quiz-topbar">
+        <div class="score-display" id="scoreDisplay">Score: Not Yet Graded (10 Questions)</div>
+        <div class="quiz-actions">
+          <button type="button" class="primary" onclick="gradeQuiz()">Grade My Quiz</button>
+          <button type="button" onclick="resetQuiz()">Reset Answers</button>
+        </div>
+      </div>
+
+      <div id="quizContainer"></div>
+    </section>
+
+  </div>
+
+  <footer>
+    Glasgow Clyde College &bull; HND Electronic Engineering &bull; ADC Self-Assessment &amp; Design Selection Suite
+  </footer>
+
+  <script>
+    // --- PART 1: ADC RECOMMENDER LOGIC ---
+    const ARCHITECTURES = {
+      flash: {
+        name: "Flash (Parallel Comparator) ADC",
+        desc: "Evaluates all 2^N - 1 comparator thresholds simultaneously in a single clock cycle. Ideal for digitising high-bandwidth RF, radar, or oscilloscope signals where speed outweighs silicon area and power.",
+        link: "flash-adc.html",
+        btn: "Open Flash Simulation →"
+      },
+      counter: {
+        name: "Counter (Staircase-Ramp) ADC",
+        desc: "Uses a single comparator, binary up-counter, and feedback DAC. Best suited for ultra-low-cost static DC measurements where variable conversion latency (up to 2^N clocks) is acceptable.",
+        link: "counter-adc.html",
+        btn: "Open Staircase Simulation →"
+      },
+      tracking: {
+        name: "Tracking (Servo) ADC",
+        desc: "Replaces the reset counter with an Up/Down counter to continuously follow smooth sensor waveforms without reset latency, provided signal slew rate stays below 1 LSB per clock.",
+        link: "tracking-adc.html",
+        btn: "Open Tracking Simulation →"
+      },
+      sar: {
+        name: "Successive Approximation (SAR) ADC",
+        desc: "Executes a deterministic N-cycle binary search using an R-2R or capacitive DAC. Offers the best overall balance of medium-fast speed, low power, and 10–16 bit resolution.",
+        link: "sar-adc.html",
+        btn: "Open SAR Simulation →"
+      },
+      dualslope: {
+        name: "Dual-Slope (Integrating) ADC",
+        desc: "Integrates Vin over a fixed period (e.g. 20 ms to null 50 Hz UK mains hum) and de-integrates against Vref. Passive R, C, and clock tolerances cancel out mathematically.",
+        link: "dual-slope-adc.html",
+        btn: "Open Dual-Slope Simulation →"
+      },
+      sigmadelta: {
+        name: "Sigma-Delta (ΣΔ) Oversampling ADC",
+        desc: "Combines high-frequency 1-bit oversampling, quantisation noise shaping, and a digital decimation filter to achieve 18–24 bit precision with relaxed analogue anti-alias filter requirements.",
+        link: "sigma-delta-adc.html",
+        btn: "Open Sigma-Delta Simulation →"
+      }
+    };
+
+    function updateRecommendation() {
+      const speed = document.getElementById("selSpeed").value;
+      const res = document.getElementById("selRes").value;
+      const noise = document.getElementById("selNoise").value;
+      const power = document.getElementById("selPower").value;
+
+      const scores = { flash: 0, counter: 0, tracking: 0, sar: 0, dualslope: 0, sigmadelta: 0 };
+
+      // Speed weighting
+      if (speed === "ultra") { scores.flash += 6; scores.sar += 1; }
+      if (speed === "medium") { scores.sar += 5; scores.tracking += 3; scores.flash += 1; }
+      if (speed === "audio") { scores.sigmadelta += 5; scores.sar += 3; }
+      if (speed === "slow") { scores.dualslope += 4; scores.counter += 3; scores.sigmadelta += 3; }
+
+      // Resolution weighting
+      if (res === "low") { scores.flash += 3; scores.counter += 2; scores.tracking += 2; scores.sar += 2; }
+      if (res === "mid") { scores.sar += 4; scores.dualslope += 2; scores.tracking += 2; }
+      if (res === "high") { scores.sigmadelta += 6; scores.dualslope += 4; scores.flash -= 4; }
+
+      // Noise priority weighting
+      if (noise === "mains") { scores.dualslope += 6; scores.sigmadelta += 2; }
+      if (noise === "antifilter") { scores.sigmadelta += 6; }
+      if (noise === "standard") { scores.sar += 2; }
+
+      // Power / complexity weighting
+      if (power === "balanced") { scores.sar += 3; scores.sigmadelta += 1; }
+      if (power === "minimal") { scores.counter += 4; scores.tracking += 3; scores.flash -= 3; }
+      if (power === "unlimited") { scores.flash += 3; }
+
+      const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+      const bestKey = ranked[0][0];
+      const secondKey = ranked[1][0];
+
+      const best = ARCHITECTURES[bestKey];
+      const second = ARCHITECTURES[secondKey];
+
+      document.getElementById("recTitle").textContent = best.name;
+      document.getElementById("recDesc").textContent = best.desc;
+      document.getElementById("recRunnerUp").textContent = `Runner-Up Alternative: ${second.name}`;
+      const linkEl = document.getElementById("recLink");
+      linkEl.href = best.link;
+      linkEl.textContent = best.btn;
+    }
+
+    // --- PART 2: 10-QUESTION HND QUIZ ---
+    const QUESTIONS = [
+      {
+        topic: "Nyquist Theorem",
+        q: "An analogue vibration sensor outputs frequency components up to 3.4 kHz. According to the Nyquist-Shannon sampling theorem, what is the minimum theoretical sampling rate required to avoid aliasing?",
+        options: [
+          "1.7 kSamples/s",
+          "3.4 kSamples/s",
+          "6.8 kSamples/s",
+          "34.0 kSamples/s"
+        ],
+        answer: 2,
+        explanation: "Nyquist requires fs > 2 · fmax. With fmax = 3.4 kHz, the minimum sampling rate is 2 × 3.4 kHz = 6.8 kSamples/s (in practice, 8–10 kSPS is used to allow a practical anti-aliasing filter roll-off)."
+      },
+      {
+        topic: "Aliasing",
+        q: "A 10 Hz ADC samples a pure 8 Hz sine wave with no anti-aliasing filter present. What apparent frequency will appear in the reconstructed digital output?",
+        options: [
+          "2 Hz",
+          "4 Hz",
+          "8 Hz",
+          "18 Hz"
+        ],
+        answer: 0,
+        explanation: "Since fin (8 Hz) exceeds the Nyquist frequency fN = 5 Hz, spectral folding occurs: falias = |fin - k·fs| = |8 Hz - 10 Hz| = 2 Hz."
+      },
+      {
+        topic: "Quantisation Resolution",
+        q: "What is the 1 LSB step size (resolution) of a 10-bit unipolar ADC operating with a reference voltage Vref = 4.096 V?",
+        options: [
+          "1.00 mV",
+          "4.00 mV",
+          "8.00 mV",
+          "16.00 mV"
+        ],
+        answer: 1,
+        explanation: "Q = Vref / 2^N = 4.096 V / 2^10 = 4.096 V / 1024 = 0.004 V = 4.00 mV."
+      },
+      {
+        topic: "Ideal SNR",
+        q: "Increasing the resolution of an ideal ADC by 2 additional bits improves its theoretical full-scale sinusoidal Signal-to-Noise Ratio (SNR) by approximately:",
+        options: [
+          "3.01 dB",
+          "6.02 dB",
+          "12.04 dB",
+          "24.08 dB"
+        ],
+        answer: 2,
+        explanation: "From SNR = 6.02N + 1.76 dB, each added bit increases SNR by 6.02 dB. Adding 2 bits yields 2 × 6.02 = 12.04 dB."
+      },
+      {
+        topic: "Flash ADC Hardware",
+        q: "How many parallel analogue comparators are required inside a 6-bit Flash ADC?",
+        options: [
+          "6 comparators",
+          "32 comparators",
+          "63 comparators",
+          "64 comparators"
+        ],
+        answer: 2,
+        explanation: "An N-bit Flash ADC requires 2^N - 1 comparators. For N = 6, 2^6 - 1 = 64 - 1 = 63 comparators."
+      },
+      {
+        topic: "SAR vs Counter Latency",
+        q: "How many clock cycles does an 8-bit Successive Approximation (SAR) ADC require to complete a single conversion after Sample-and-Hold acquisition?",
+        options: [
+          "1 clock cycle",
+          "8 clock cycles",
+          "128 clock cycles",
+          "256 clock cycles"
+        ],
+        answer: 1,
+        explanation: "A SAR ADC performs a binary search testing one bit per clock cycle from MSB to LSB, taking a fixed N = 8 clock cycles regardless of Vin."
+      },
+      {
+        topic: "Tracking ADC Behaviour",
+        q: "When a 4-bit Tracking (Servo) ADC is fed a constant DC voltage that lies between two quantisation steps, its digital output:",
+        options: [
+          "Resets to 0000 on every clock cycle",
+          "Oscillates (dithers) by ±1 LSB around the input level",
+          "Locks permanently without ever clocking again",
+          "Saturates at full-scale 1111"
+        ],
+        answer: 1,
+        explanation: "Because a Tracking ADC uses a continuous Up/Down counter without a hold latch, it alternates between counting +1 and -1 LSB around a steady DC voltage."
+      },
+      {
+        topic: "Dual-Slope ADC",
+        q: "Why are Dual-Slope Integrating ADCs preferred in precision benchtop digital multimeters (DMMs)?",
+        options: [
+          "They operate at gigahertz sampling rates",
+          "Component tolerances (R, C) and clock drift cancel out, and integrating over 20 ms rejects 50 Hz mains noise",
+          "They require no operational amplifiers or comparators",
+          "They output a 1-bit pulse-density modulated stream"
+        ],
+        answer: 1,
+        explanation: "Because both integrate (T1) and de-integrate (T2) phases use the same R, C, and clock frequency, those terms cancel in N2 = N1·(Vin/Vref), while T1 = 20 ms averages 50 Hz mains hum to zero."
+      },
+      {
+        topic: "Static Non-Linearity",
+        q: "In an ADC datasheet, a Differential Non-Linearity (DNL) specification of -1.0 LSB or worse indicates that:",
+        options: [
+          "The converter has a zero-scale offset error",
+          "At least one digital output code is skipped (missing code)",
+          "The sampling clock exceeds the Nyquist limit",
+          "The anti-aliasing filter has oscillated"
+        ],
+        answer: 1,
+        explanation: "DNL measures step-width deviation from 1 LSB. When DNL <= -1 LSB, the step width shrinks to zero and that binary code never appears (a missing code)."
+      },
+      {
+        topic: "Sigma-Delta Modulation",
+        q: "In a 1st-Order Sigma-Delta (ΣΔ) ADC, how is the analogue input amplitude encoded at the output of the 1-bit modulator?",
+        options: [
+          "As a 16-bit parallel binary word on every clock edge",
+          "As the pulse density (ratio of 1s to 0s) in a high-speed 1-bit stream",
+          "As a variable-frequency sinusoidal carrier",
+          "As a thermometer code from a resistor ladder"
+        ],
+        answer: 1,
+        explanation: "The 1-bit Sigma-Delta modulator outputs a Pulse-Density Modulated (PDM) bitstream whose average proportion of '1's equals (Vin + Vref) / (2·Vref), which is then averaged by a digital decimation filter."
+      }
+    ];
+
+    function renderQuiz() {
+      const container = document.getElementById("quizContainer");
+      container.innerHTML = QUESTIONS.map((item, idx) => {
+        const optsHtml = item.options.map((optText, oIdx) => `
+          <label class="opt-label" id="lbl_${idx}_${oIdx}">
+            <input type="radio" name="q_${idx}" value="${oIdx}" />
+            <span>${optText}</span>
+          </label>
+        `).join("");
+
+        return `
+          <div class="q-card" id="qcard_${idx}">
+            <div class="q-header">
+              <div class="q-num">Question ${idx + 1}: ${item.q}</div>
+              <span class="q-topic">${item.topic}</span>
+            </div>
+            <div class="options-list">${optsHtml}</div>
+            <div class="q-feedback" id="fb_${idx}"></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function gradeQuiz() {
+      let score = 0;
+      QUESTIONS.forEach((item, idx) => {
+        const selected = document.querySelector(`input[name="q_${idx}"]:checked`);
+        const fb = document.getElementById(`fb_${idx}`);
+
+        // Clear previous highlights
+        item.options.forEach((_, oIdx) => {
+          const lbl = document.getElementById(`lbl_${idx}_${oIdx}`);
+          lbl.classList.remove("correct-opt", "wrong-opt");
+        });
+
+        const correctLbl = document.getElementById(`lbl_${idx}_${item.answer}`);
+        correctLbl.classList.add("correct-opt");
+
+        if (selected) {
+          const chosen = parseInt(selected.value, 10);
+          if (chosen === item.answer) {
+            score += 1;
+            fb.className = "q-feedback show-correct";
+            fb.innerHTML = `<strong>Correct!</strong> ${item.explanation}`;
+          } else {
+            document.getElementById(`lbl_${idx}_${chosen}`).classList.add("wrong-opt");
+            fb.className = "q-feedback show-wrong";
+            fb.innerHTML = `<strong>Incorrect.</strong> ${item.explanation}`;
+          }
+        } else {
+          fb.className = "q-feedback show-wrong";
+          fb.innerHTML = `<strong>Unanswered.</strong> ${item.explanation}`;
+        }
+      });
+
+      const pct = Math.round((score / QUESTIONS.length) * 100);
+      const scoreEl = document.getElementById("scoreDisplay");
+      scoreEl.textContent = `Score: ${score} / ${QUESTIONS.length} (${pct}%)`;
+      scoreEl.style.color = pct >= 70 ? "#1b5e3a" : "#9c2b1c";
+    }
+
+    function resetQuiz() {
+      document.getElementById("scoreDisplay").textContent = "Score: Not Yet Graded (10 Questions)";
+      document.getElementById("scoreDisplay").style.color = "#242021";
+      renderQuiz();
+    }
+
+    // Boot page
+    updateRecommendation();
+    renderQuiz();
+  </script>
+</body>
+</html>

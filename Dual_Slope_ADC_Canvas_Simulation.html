@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dual-Slope Integrating ADC Simulation — Glasgow Clyde College</title>
+<style>
+  :root {
+    --charcoal: #2b2727;
+    --vanilla: #faefe6;
+    --yellow: #ffd200;
+    --pink: #f964f5;
+    --mint: #77f1b6;
+    --blue: #005eff;
+    --coral: #ff6359;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--vanilla);
+    color: var(--charcoal);
+    padding: 14px;
+    line-height: 1.35;
+  }
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    background: var(--white);
+    border: 3px solid var(--charcoal);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 6px 18px rgba(43, 39, 39, 0.12);
+  }
+  header {
+    background: var(--charcoal);
+    color: var(--vanilla);
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 5px solid var(--pink);
+  }
+  header h1 {
+    font-size: 1.18rem;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+  }
+  .badge {
+    background: var(--yellow);
+    color: var(--charcoal);
+    font-weight: 800;
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .controls {
+    background: var(--vanilla);
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 2px solid var(--charcoal);
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--white);
+    padding: 6px 12px;
+    border: 2px solid var(--charcoal);
+    border-radius: 8px;
+  }
+  .control-group label {
+    font-weight: 700;
+    font-size: 0.84rem;
+  }
+  button {
+    background: var(--charcoal);
+    color: var(--white);
+    border: 2px solid var(--charcoal);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease;
+  }
+  button:hover { background: #443e3e; }
+  button:active { transform: scale(0.97); }
+  button.active {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: var(--white);
+  }
+  button.pink-btn {
+    background: var(--pink);
+    border-color: var(--charcoal);
+    color: var(--charcoal);
+  }
+  input[type="range"] {
+    accent-color: var(--blue);
+    cursor: pointer;
+    width: 130px;
+  }
+  .val-pill {
+    font-family: "Courier New", Courier, monospace;
+    font-weight: 800;
+    background: var(--yellow);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 0.86rem;
+    min-width: 62px;
+    text-align: center;
+  }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 14px;
+    padding: 14px;
+  }
+  @media (max-width: 880px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--white);
+    border: 2px solid var(--charcoal);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-title {
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    padding-bottom: 5px;
+    border-bottom: 2px solid var(--vanilla);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .phase-tag {
+    font-size: 0.76rem;
+    padding: 3px 9px;
+    border-radius: 5px;
+    font-weight: 800;
+    border: 1.5px solid var(--charcoal);
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .readout-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    padding: 0 14px 14px 14px;
+  }
+  @media (max-width: 760px) {
+    .readout-bar { grid-template-columns: repeat(2, 1fr); }
+  }
+  .metric {
+    background: var(--vanilla);
+    border: 2px solid var(--charcoal);
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .metric .m-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #554e4e;
+  }
+  .metric .m-val {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 1.05rem;
+    font-weight: 800;
+    margin-top: 2px;
+    color: var(--charcoal);
+  }
+  .formula-strip {
+    background: var(--charcoal);
+    color: var(--vanilla);
+    padding: 8px 18px;
+    font-size: 0.82rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .formula-strip code {
+    color: var(--yellow);
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Dual-Slope (Integrating) ADC — Interactive Circuit &amp; Timing Simulation</h1>
+    </div>
+    <span class="badge">Glasgow Clyde College • HND Electronics</span>
+  </header>
+
+  <div class="controls">
+    <div class="control-group">
+      <label for="vinSlider">Analogue V<sub>in</sub>:</label>
+      <input type="range" id="vinSlider" min="0.50" max="5.00" step="0.10" value="3.20">
+      <span class="val-pill" id="vinDisplay">+3.20 V</span>
+    </div>
+
+    <div class="control-group">
+      <label>Presets:</label>
+      <button type="button" onclick="setVin(1.50)">1.50 V</button>
+      <button type="button" onclick="setVin(3.20)">3.20 V</button>
+      <button type="button" onclick="setVin(4.80)">4.80 V</button>
+    </div>
+
+    <div class="control-group">
+      <label for="speedSlider">Speed:</label>
+      <input type="range" id="speedSlider" min="0.4" max="2.5" step="0.1" value="1.0">
+      <span class="val-pill" id="speedDisplay">1.0x</span>
+    </div>
+
+    <div class="control-group">
+      <button type="button" id="playPauseBtn" class="pink-btn" onclick="togglePlay()">Pause</button>
+      <button type="button" onclick="resetCycle()">Restart Cycle</button>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <!-- ANSI Schematic Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>ANSI Circuit Schematic</span>
+        <span class="phase-tag" id="phaseBadge" style="background: var(--mint);">PHASE 1: INTEGRATE V_IN (T1)</span>
+      </div>
+      <svg id="schematicSvg" viewBox="0 0 600 355" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrowBlue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#005eff"/>
+          </marker>
+          <marker id="arrowCoral" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#ff6359"/>
+          </marker>
+          <marker id="arrowDark" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2b2727"/>
+          </marker>
+        </defs>
+
+        <!-- Background subtle grid -->
+        <rect x="0" y="0" width="600" height="355" fill="#ffffff"/>
+
+        <!-- Input Terminals -->
+        <circle cx="38" cy="95" r="5" fill="#005eff" stroke="#2b2727" stroke-width="2"/>
+        <text x="12" y="82" font-size="12" font-weight="800" fill="#005eff">+V<tspan dy="3" font-size="9">in</tspan></text>
+        <text x="10" y="114" font-size="11" font-weight="700" fill="#2b2727" id="schVinText">+3.20V</text>
+
+        <circle cx="38" cy="155" r="5" fill="#ff6359" stroke="#2b2727" stroke-width="2"/>
+        <text x="10" y="144" font-size="12" font-weight="800" fill="#ff6359">-V<tspan dy="3" font-size="9">ref</tspan></text>
+        <text x="10" y="173" font-size="11" font-weight="700" fill="#2b2727">-5.00V</text>
+
+        <!-- Wires to S1 -->
+        <line x1="43" y1="95" x2="82" y2="95" stroke="#005eff" stroke-width="2.5"/>
+        <line x1="43" y1="155" x2="82" y2="155" stroke="#ff6359" stroke-width="2.5"/>
+
+        <!-- SPDT Switch S1 -->
+        <rect x="74" y="76" width="54" height="98" rx="6" fill="#faefe6" stroke="#2b2727" stroke-width="1.5" stroke-dasharray="3,2"/>
+        <text x="92" y="70" font-size="11" font-weight="800" fill="#2b2727">S1</text>
+        <circle cx="84" cy="95" r="3.5" fill="#2b2727"/>
+        <circle cx="84" cy="155" r="3.5" fill="#2b2727"/>
+        <circle cx="118" cy="125" r="4" fill="#2b2727"/>
+        <!-- Dynamic Switch Blade -->
+        <line id="s1Blade" x1="118" y1="125" x2="84" y2="95" stroke="#005eff" stroke-width="3.5" stroke-linecap="round"/>
+
+        <!-- Wire from S1 to ANSI Zigzag Resistor R -->
+        <line id="wireRIn" x1="122" y1="125" x2="145" y2="125" stroke="#005eff" stroke-width="2.5"/>
+        <!-- ANSI Zigzag Resistor -->
+        <polyline points="145,125 151,115 161,135 171,115 181,135 191,115 201,135 207,125"
+                  fill="none" stroke="#2b2727" stroke-width="2.5" stroke-linejoin="round"/>
+        <text x="171" y="106" font-size="12" font-weight="800" fill="#2b2727">R</text>
+        <!-- Current Direction Arrow -->
+        <line id="currentArrow" x1="152" y1="147" x2="198" y2="147" stroke="#005eff" stroke-width="2" marker-end="url(#arrowBlue)"/>
+        <text id="currentLabel" x="155" y="161" font-size="10" font-weight="800" fill="#005eff">I = +V<tspan dy="2" font-size="8">in</tspan><tspan dy="-2">/R</tspan></text>
+
+        <!-- Wire to Integrator Summing Junction -->
+        <line x1="207" y1="125" x2="245" y2="125" stroke="#2b2727" stroke-width="2.5"/>
+        <circle cx="230" cy="125" r="3.5" fill="#2b2727"/>
+
+        <!-- Feedback Capacitor C & Reset Switch S2 -->
+        <line x1="230" y1="125" x2="230" y2="55" stroke="#2b2727" stroke-width="2"/>
+        <line x1="230" y1="55" x2="268" y2="55" stroke="#2b2727" stroke-width="2"/>
+        <!-- Capacitor Plates -->
+        <line x1="268" y1="42" x2="268" y2="68" stroke="#2b2727" stroke-width="3"/>
+        <line x1="278" y1="42" x2="278" y2="68" stroke="#2b2727" stroke-width="3"/>
+        <text x="268" y="35" font-size="12" font-weight="800" fill="#2b2727">C</text>
+        <line x1="278" y1="55" x2="325" y2="55" stroke="#2b2727" stroke-width="2"/>
+        <line x1="325" y1="55" x2="325" y2="140" stroke="#2b2727" stroke-width="2"/>
+        <circle cx="325" cy="140" r="3.5" fill="#2b2727"/>
+
+        <!-- Reset Switch S2 across C -->
+        <line x1="248" y1="55" x2="248" y2="85" stroke="#2b2727" stroke-width="1.5"/>
+        <line x1="248" y1="85" x2="262" y2="85" stroke="#2b2727" stroke-width="1.5"/>
+        <circle cx="262" cy="85" r="2.5" fill="#2b2727"/>
+        <circle cx="288" cy="85" r="2.5" fill="#2b2727"/>
+        <line id="s2Blade" x1="262" y1="85" x2="285" y2="75" stroke="#2b2727" stroke-width="2.2"/>
+        <line x1="288" y1="85" x2="302" y2="85" stroke="#2b2727" stroke-width="1.5"/>
+        <line x1="302" y1="85" x2="302" y2="55" stroke="#2b2727" stroke-width="1.5"/>
+        <text x="266" y="99" font-size="10" font-weight="800" fill="#2b2727">S2 (Reset)</text>
+
+        <!-- ANSI Op-Amp Integrator -->
+        <polygon points="245,105 245,175 312,140" fill="#faefe6" stroke="#2b2727" stroke-width="2.5" stroke-linejoin="round"/>
+        <text x="251" y="130" font-size="14" font-weight="800" fill="#2b2727">−</text>
+        <text x="251" y="162" font-size="13" font-weight="800" fill="#2b2727">+</text>
+        <text x="254" y="191" font-size="11" font-weight="800" fill="#2b2727">Integrator</text>
+
+        <!-- Non-inverting input to ANSI Ground -->
+        <line x1="245" y1="156" x2="225" y2="156" stroke="#2b2727" stroke-width="2"/>
+        <line x1="225" y1="156" x2="225" y2="174" stroke="#2b2727" stroke-width="2"/>
+        <line x1="215" y1="174" x2="235" y2="174" stroke="#2b2727" stroke-width="2"/>
+        <line x1="219" y1="179" x2="231" y2="179" stroke="#2b2727" stroke-width="2"/>
+        <line x1="222" y1="184" x2="228" y2="184" stroke="#2b2727" stroke-width="2"/>
+
+        <!-- Wire from Integrator Output to Comparator -->
+        <line x1="312" y1="140" x2="365" y2="140" stroke="#2b2727" stroke-width="2.5"/>
+        <text x="328" y="131" font-size="11" font-weight="800" fill="#005eff" id="schVintText">V<tspan dy="2" font-size="8">int</tspan>: 0.0V</text>
+
+        <!-- ANSI Comparator -->
+        <polygon points="365,112 365,178 425,145" fill="#faefe6" stroke="#2b2727" stroke-width="2.5" stroke-linejoin="round"/>
+        <text x="371" y="143" font-size="13" font-weight="800" fill="#2b2727">+</text>
+        <text x="371" y="165" font-size="14" font-weight="800" fill="#2b2727">−</text>
+        <text x="362" y="193" font-size="11" font-weight="800" fill="#2b2727">Comparator</text>
+
+        <!-- Comparator (-) to Ground -->
+        <line x1="365" y1="160" x2="348" y2="160" stroke="#2b2727" stroke-width="2"/>
+        <line x1="348" y1="160" x2="348" y2="176" stroke="#2b2727" stroke-width="2"/>
+        <line x1="339" y1="176" x2="357" y2="176" stroke="#2b2727" stroke-width="2"/>
+        <line x1="342" y1="181" x2="354" y2="181" stroke="#2b2727" stroke-width="2"/>
+        <line x1="345" y1="186" x2="351" y2="186" stroke="#2b2727" stroke-width="2"/>
+
+        <!-- Comparator Output to AND Gate -->
+        <line x1="425" y1="145" x2="462" y2="145" stroke="#2b2727" stroke-width="2.5"/>
+        <rect x="428" y="121" width="30" height="18" rx="3" fill="#ffd200" stroke="#2b2727" stroke-width="1.2"/>
+        <text x="433" y="134" font-size="10" font-weight="800" fill="#2b2727" id="compLogicText">LOW</text>
+
+        <!-- Clock Input -->
+        <rect x="372" y="212" width="66" height="26" rx="5" fill="#2b2727"/>
+        <text x="383" y="229" font-size="11" font-weight="800" fill="#ffd200">CLK (f<tspan dy="2" font-size="8">clk</tspan>)</text>
+        <polyline points="438,225 450,225 450,165 462,165" fill="none" stroke="#2b2727" stroke-width="2.2"/>
+
+        <!-- ANSI D-Shaped AND Gate -->
+        <path d="M 462,135 L 482,135 A 20,20 0 0,1 482,175 L 462,175 Z" fill="#faefe6" stroke="#2b2727" stroke-width="2.5"/>
+        <text x="466" y="159" font-size="10" font-weight="800" fill="#2b2727">AND</text>
+
+        <!-- Gated Clock to Binary Counter -->
+        <line x1="502" y1="155" x2="522" y2="155" stroke="#2b2727" stroke-width="2.5" marker-end="url(#arrowDark)"/>
+        <rect x="524" y="122" width="66" height="66" rx="7" fill="#2b2727" stroke="#2b2727" stroke-width="2"/>
+        <text x="533" y="142" font-size="10" font-weight="800" fill="#faefe6">12-BIT</text>
+        <text x="531" y="155" font-size="10" font-weight="800" fill="#faefe6">COUNTER</text>
+        <text x="531" y="176" font-size="13" font-weight="800" fill="#77f1b6" id="schCountText">0000</text>
+
+        <!-- Control Logic Box & Feedback Lines -->
+        <rect x="175" y="268" width="245" height="44" rx="8" fill="#ffd200" stroke="#2b2727" stroke-width="2.5"/>
+        <text x="218" y="287" font-size="12" font-weight="800" fill="#2b2727">CONTROL LOGIC &amp; TIMER</text>
+        <text x="195" y="303" font-size="10" font-weight="700" fill="#2b2727" id="ctrlDescText">Fixed T1 = 1000 counts | De-integrate T2 = N2</text>
+
+        <!-- Control Lines -->
+        <polyline points="175,290 101,290 101,174" fill="none" stroke="#2b2727" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrowDark)"/>
+        <text x="108" y="283" font-size="9" font-weight="800" fill="#2b2727">Switch S1</text>
+
+        <polyline points="420,290 557,290 557,188" fill="none" stroke="#2b2727" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrowDark)"/>
+        <text x="442" y="283" font-size="9" font-weight="800" fill="#2b2727">Count / Latch / Reset</text>
+      </svg>
+    </div>
+
+    <!-- Live Timing Waveform Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>Integrator &amp; Counter Timing Waveforms</span>
+        <span style="font-size:0.76rem; font-weight:700; color:#554e4e;">V<sub>ref</sub> = 5.00 V | N<sub>1</sub> = 1000</span>
+      </div>
+      <svg id="waveformSvg" viewBox="0 0 480 355" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="0" width="480" height="355" fill="#ffffff"/>
+
+        <!-- Panel 1: Integrator Output V_int -->
+        <text x="46" y="20" font-size="11" font-weight="800" fill="#2b2727">1. Integrator Output Voltage V<tspan dy="2" font-size="8">int</tspan><tspan dy="-2"> (V)</tspan></text>
+        <!-- Shaded Phase Regions -->
+        <rect id="wfPhase1Bg" x="52" y="28" width="160" height="125" fill="#77f1b6" fill-opacity="0.22"/>
+        <rect id="wfPhase2Bg" x="212" y="28" width="160" height="125" fill="#f964f5" fill-opacity="0.16"/>
+        <rect id="wfPhase3Bg" x="372" y="28" width="90" height="125" fill="#faefe6" fill-opacity="0.7"/>
+
+        <!-- Axes -->
+        <line x1="52" y1="36" x2="462" y2="36" stroke="#2b2727" stroke-width="1.5"/>
+        <line x1="52" y1="28" x2="52" y2="153" stroke="#2b2727" stroke-width="1.5"/>
+        <text x="20" y="40" font-size="10" font-weight="700" fill="#2b2727">0 V</text>
+        <text x="14" y="92" font-size="10" font-weight="700" fill="#2b2727">-2.5V</text>
+        <text x="14" y="144" font-size="10" font-weight="700" fill="#2b2727">-5.0V</text>
+        <line x1="52" y1="88" x2="462" y2="88" stroke="#cccccc" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="52" y1="140" x2="462" y2="140" stroke="#cccccc" stroke-width="1" stroke-dasharray="3,3"/>
+
+        <!-- Phase Dividers -->
+        <line x1="212" y1="28" x2="212" y2="332" stroke="#2b2727" stroke-width="1.3" stroke-dasharray="4,3"/>
+        <line id="t2EndLine" x1="314" y1="28" x2="314" y2="332" stroke="#ff6359" stroke-width="1.5" stroke-dasharray="4,3"/>
+
+        <text x="108" y="149" font-size="10" font-weight="800" fill="#2b2727">T1 (Fixed)</text>
+        <text id="t2Label" x="242" y="149" font-size="10" font-weight="800" fill="#ff6359">T2 (Variable)</text>
+
+        <!-- Full Dual-Slope Ramp Path (Ghost + Active) -->
+        <polyline id="rampGhost" points="52,36 212,102 314,36 462,36" fill="none" stroke="#b8b0aa" stroke-width="2" stroke-dasharray="4,3"/>
+        <polyline id="rampActive" points="52,36" fill="none" stroke="#005eff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="rampDot" cx="52" cy="36" r="5" fill="#ffd200" stroke="#2b2727" stroke-width="2"/>
+
+        <!-- Panel 2: Comparator Output -->
+        <text x="46" y="176" font-size="11" font-weight="800" fill="#2b2727">2. Zero-Crossing Comparator Output</text>
+        <line x1="52" y1="226" x2="462" y2="226" stroke="#2b2727" stroke-width="1.5"/>
+        <line x1="52" y1="184" x2="52" y2="226" stroke="#2b2727" stroke-width="1.5"/>
+        <text x="20" y="194" font-size="10" font-weight="700" fill="#2b2727">HIGH</text>
+        <text x="22" y="225" font-size="10" font-weight="700" fill="#2b2727">LOW</text>
+        <polyline id="compGhost" points="52,190 314,190 314,226 462,226" fill="none" stroke="#b8b0aa" stroke-width="1.8" stroke-dasharray="4,3"/>
+        <polyline id="compActive" points="52,226" fill="none" stroke="#ff6359" stroke-width="2.8"/>
+
+        <!-- Panel 3: Gated Clock Pulses to Counter -->
+        <text x="46" y="252" font-size="11" font-weight="800" fill="#2b2727">3. Gated Clock Pulses (Counted during T2)</text>
+        <line x1="52" y1="304" x2="462" y2="304" stroke="#2b2727" stroke-width="1.5"/>
+        <line x1="52" y1="262" x2="52" y2="304" stroke="#2b2727" stroke-width="1.5"/>
+        <g id="clockPulsesGroup"></g>
+
+        <!-- Time Axis Cursor -->
+        <line id="timeCursor" x1="52" y1="28" x2="52" y2="315" stroke="#2b2727" stroke-width="1.8"/>
+        <text x="210" y="344" font-size="11" font-weight="800" fill="#2b2727">Time (t) →</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Live Metrics Readout -->
+  <div class="readout-bar">
+    <div class="metric">
+      <div class="m-label">Current Phase</div>
+      <div class="m-val" id="mPhase" style="color: var(--blue);">T1 Integrate</div>
+    </div>
+    <div class="metric">
+      <div class="m-label">Peak V<sub>int</sub> at T1</div>
+      <div class="m-val" id="mVpeak">-3.20 V</div>
+    </div>
+    <div class="metric">
+      <div class="m-label">Instant V<sub>int</sub>(t)</div>
+      <div class="m-val" id="mVinst">0.00 V</div>
+    </div>
+    <div class="metric">
+      <div class="m-label">Counter (N<sub>2</sub>)</div>
+      <div class="m-val" id="mCount">0 / 640</div>
+    </div>
+    <div class="metric" style="background: var(--mint);">
+      <div class="m-label">Digital Output (12-Bit)</div>
+      <div class="m-val" id="mBinary">0010 1000 0000</div>
+    </div>
+  </div>
+
+  <div class="formula-strip">
+    <span>Key Equation: <code>V_peak = -(V_in · T1) / (R · C)</code></span>
+    <span>De-integration: <code>N2 = N1 · (V_in / V_ref)</code></span>
+    <span>Key Advantage: <code>R, C, and f_clk tolerances cancel out!</code></span>
+  </div>
+</div>
+
+<script>
+  // Simulation parameters (normalized for clean visual representation)
+  // Full scale V_ref = 5.00 V corresponds to N1 = 1000 counts
+  const V_REF = 5.00;
+  const N1_COUNTS = 1000;
+
+  let vin = 3.20;
+  let speed = 1.0;
+  let playing = true;
+
+  // Normalized timeline:
+  // t in [0, 1.0]: Phase 1 (T1 fixed integration)
+  // t in [1.0, 1.0 + vin/V_REF]: Phase 2 (T2 variable de-integration)
+  // t in [1.0 + vin/V_REF, 2.25]: Phase 3 (Hold / Reset before next conversion)
+  const T_TOTAL = 2.25;
+  let simTime = 0.0;
+  let lastTimestamp = null;
+
+  const vinSlider = document.getElementById("vinSlider");
+  const speedSlider = document.getElementById("speedSlider");
+  const playPauseBtn = document.getElementById("playPauseBtn");
+
+  vinSlider.addEventListener("input", (e) => {
+    vin = parseFloat(e.target.value);
+    updateStaticGeometry();
+  });
+
+  speedSlider.addEventListener("input", (e) => {
+    speed = parseFloat(e.target.value);
+    document.getElementById("speedDisplay").textContent = speed.toFixed(1) + "x";
+  });
+
+  function setVin(val) {
+    vin = val;
+    vinSlider.value = val.toFixed(2);
+    simTime = 0;
+    updateStaticGeometry();
+  }
+
+  function togglePlay() {
+    playing = !playing;
+    playPauseBtn.textContent = playing ? "Pause" : "Resume";
+    if (playing) lastTimestamp = null;
+  }
+
+  function resetCycle() {
+    simTime = 0;
+    if (!playing) renderFrame();
+  }
+
+  // Coordinate mapping for Waveform SVG
+  // x: 52 to 462 (width = 410 px represents T_TOTAL = 2.25)
+  const X0 = 52;
+  const X_WIDTH = 410;
+  const Y_ZERO = 36;
+  const Y_SCALE = 104 / 5.0; // 5.0V maps to 104px downward (y = 140)
+
+  function timeToX(t) {
+    return X0 + (t / T_TOTAL) * X_WIDTH;
+  }
+
+  function voltToY(v) {
+    // v is negative or zero: 0V -> 36, -5V -> 140
+    return Y_ZERO - v * Y_SCALE;
+  }
+
+  function updateStaticGeometry() {
+    document.getElementById("vinDisplay").textContent = "+" + vin.toFixed(2) + " V";
+    document.getElementById("schVinText").textContent = "+" + vin.toFixed(2) + "V";
+
+    const t1End = 1.0;
+    const t2Duration = vin / V_REF;
+    const t2End = t1End + t2Duration;
+
+    const xT1 = timeToX(t1End);
+    const xT2 = timeToX(t2End);
+    const xEnd = timeToX(T_TOTAL);
+    const yPeak = voltToY(-vin);
+
+    // Update shaded regions
+    document.getElementById("wfPhase1Bg").setAttribute("width", xT1 - X0);
+    document.getElementById("wfPhase2Bg").setAttribute("x", xT1);
+    document.getElementById("wfPhase2Bg").setAttribute("width", xT2 - xT1);
+    document.getElementById("wfPhase3Bg").setAttribute("x", xT2);
+    document.getElementById("wfPhase3Bg").setAttribute("width", xEnd - xT2);
+
+    // Update T2 end line and label
+    document.getElementById("t2EndLine").setAttribute("x1", xT2);
+    document.getElementById("t2EndLine").setAttribute("x2", xT2);
+    const t2Label = document.getElementById("t2Label");
+    t2Label.setAttribute("x", Math.max(xT1 + 4, (xT1 + xT2) / 2 - 26));
+
+    // Update Ghost Ramp & Comparator
+    document.getElementById("rampGhost").setAttribute(
+      "points",
+      `${X0},${Y_ZERO} ${xT1.toFixed(1)},${yPeak.toFixed(1)} ${xT2.toFixed(1)},${Y_ZERO} ${xEnd.toFixed(1)},${Y_ZERO}`
+    );
+    document.getElementById("compGhost").setAttribute(
+      "points",
+      `${X0},190 ${xT2.toFixed(1)},190 ${xT2.toFixed(1)},226 ${xEnd.toFixed(1)},226`
+    );
+
+    // Draw clock ticks between xT1 and xT2
+    const clkGroup = document.getElementById("clockPulsesGroup");
+    clkGroup.innerHTML = "";
+    const step = 6;
+    let pathD = `M ${X0} 304 L ${xT1.toFixed(1)} 304 `;
+    for (let x = xT1; x < xT2 - 3; x += step) {
+      const xMid = Math.min(x + step * 0.5, xT2);
+      const xNext = Math.min(x + step, xT2);
+      pathD += `L ${x.toFixed(1)} 268 L ${xMid.toFixed(1)} 268 L ${xMid.toFixed(1)} 304 L ${xNext.toFixed(1)} 304 `;
+    }
+    pathD += `L ${xEnd.toFixed(1)} 304`;
+
+    const ghostClk = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    ghostClk.setAttribute("d", pathD);
+    ghostClk.setAttribute("fill", "none");
+    ghostClk.setAttribute("stroke", "#b8b0aa");
+    ghostClk.setAttribute("stroke-width", "1.4");
+    clkGroup.appendChild(ghostClk);
+
+    const activeClk = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    activeClk.setAttribute("id", "activeClkPath");
+    activeClk.setAttribute("d", pathD);
+    activeClk.setAttribute("fill", "none");
+    activeClk.setAttribute("stroke", "#005eff");
+    activeClk.setAttribute("stroke-width", "2.2");
+    clkGroup.appendChild(activeClk);
+
+    // Update target metrics
+    const targetN2 = Math.round(N1_COUNTS * (vin / V_REF));
+    document.getElementById("mVpeak").textContent = "-" + vin.toFixed(2) + " V";
+    const binStr = targetN2.toString(2).padStart(12, "0");
+    document.getElementById("mBinary").textContent =
+      binStr.slice(0, 4) + " " + binStr.slice(4, 8) + " " + binStr.slice(8, 12);
+
+    if (!playing) renderFrame();
+  }
+
+  function renderFrame() {
+    const t1End = 1.0;
+    const t2Duration = vin / V_REF;
+    const t2End = t1End + t2Duration;
+    const targetN2 = Math.round(N1_COUNTS * (vin / V_REF));
+
+    let vint = 0;
+    let currentCount = 0;
+    let phase = 1;
+
+    if (simTime <= t1End) {
+      phase = 1;
+      vint = -vin * (simTime / t1End);
+      currentCount = 0;
+    } else if (simTime <= t2End) {
+      phase = 2;
+      const frac = (simTime - t1End) / t2Duration;
+      vint = -vin * (1 - frac);
+      currentCount = Math.min(targetN2, Math.round(targetN2 * frac));
+    } else {
+      phase = 3;
+      vint = 0;
+      currentCount = targetN2;
+    }
+
+    // Update Schematic visual states
+    const s1Blade = document.getElementById("s1Blade");
+    const wireRIn = document.getElementById("wireRIn");
+    const currentArrow = document.getElementById("currentArrow");
+    const currentLabel = document.getElementById("currentLabel");
+    const s2Blade = document.getElementById("s2Blade");
+    const compLogic = document.getElementById("compLogicText");
+    const phaseBadge = document.getElementById("phaseBadge");
+
+    if (phase === 1) {
+      s1Blade.setAttribute("x2", "84");
+      s1Blade.setAttribute("y2", "95");
+      s1Blade.setAttribute("stroke", "#005eff");
+      wireRIn.setAttribute("stroke", "#005eff");
+
+      currentArrow.setAttribute("x1", "152");
+      currentArrow.setAttribute("x2", "198");
+      currentArrow.setAttribute("stroke", "#005eff");
+      currentArrow.setAttribute("marker-end", "url(#arrowBlue)");
+      currentArrow.removeAttribute("marker-start");
+      currentLabel.setAttribute("fill", "#005eff");
+      currentLabel.innerHTML = 'I = +V<tspan dy="2" font-size="8">in</tspan><tspan dy="-2">/R</tspan>';
+
+      s2Blade.setAttribute("x2", "285");
+      s2Blade.setAttribute("y2", "75");
+
+      compLogic.textContent = "HIGH";
+      compLogic.parentElement.setAttribute("fill", "#77f1b6");
+
+      phaseBadge.textContent = "PHASE 1: INTEGRATE V_IN (T1)";
+      phaseBadge.style.background = "#77f1b6";
+      document.getElementById("mPhase").textContent = "T1 Integrate";
+      document.getElementById("mPhase").style.color = "#005eff";
+    } else if (phase === 2) {
+      s1Blade.setAttribute("x2", "84");
+      s1Blade.setAttribute("y2", "155");
+      s1Blade.setAttribute("stroke", "#ff6359");
+      wireRIn.setAttribute("stroke", "#ff6359");
+
+      currentArrow.setAttribute("x1", "198");
+      currentArrow.setAttribute("x2", "152");
+      currentArrow.setAttribute("stroke", "#ff6359");
+      currentArrow.setAttribute("marker-end", "url(#arrowCoral)");
+      currentLabel.setAttribute("fill", "#ff6359");
+      currentLabel.innerHTML = 'I = -V<tspan dy="2" font-size="8">ref</tspan><tspan dy="-2">/R</tspan>';
+
+      s2Blade.setAttribute("x2", "285");
+      s2Blade.setAttribute("y2", "75");
+
+      compLogic.textContent = "HIGH";
+      compLogic.parentElement.setAttribute("fill", "#77f1b6");
+
+      phaseBadge.textContent = "PHASE 2: DE-INTEGRATE -V_REF (T2)";
+      phaseBadge.style.background = "#f964f5";
+      document.getElementById("mPhase").textContent = "T2 Count";
+      document.getElementById("mPhase").style.color = "#b81db4";
+    } else {
+      s1Blade.setAttribute("x2", "84");
+      s1Blade.setAttribute("y2", "155");
+      s1Blade.setAttribute("stroke", "#888888");
+      wireRIn.setAttribute("stroke", "#888888");
+
+      currentArrow.setAttribute("stroke", "#bbbbbb");
+      currentLabel.setAttribute("fill", "#777777");
+      currentLabel.textContent = "I = 0 (Hold/Reset)";
+
+      // Close reset switch S2
+      s2Blade.setAttribute("x2", "288");
+      s2Blade.setAttribute("y2", "85");
+
+      compLogic.textContent = "LOW";
+      compLogic.parentElement.setAttribute("fill", "#ffd200");
+
+      phaseBadge.textContent = "PHASE 3: ZERO CROSSING & LATCH";
+      phaseBadge.style.background = "#ffd200";
+      document.getElementById("mPhase").textContent = "Done / Latch";
+      document.getElementById("mPhase").style.color = "#2b2727";
+    }
+
+    document.getElementById("schVintText").innerHTML =
+      `V<tspan dy="2" font-size="8">int</tspan><tspan dy="-2">: ${vint.toFixed(2)}V</tspan>`;
+    document.getElementById("schCountText").textContent =
+      currentCount.toString().padStart(4, "0");
+
+    // Update Waveform Active Traces
+    const xCur = timeToX(simTime);
+    const yCur = voltToY(vint);
+    const xT1 = timeToX(t1End);
+    const xT2 = timeToX(t2End);
+    const yPeak = voltToY(-vin);
+
+    let rampPts = `${X0},${Y_ZERO} `;
+    if (phase === 1) {
+      rampPts += `${xCur.toFixed(1)},${yCur.toFixed(1)}`;
+    } else if (phase === 2) {
+      rampPts += `${xT1.toFixed(1)},${yPeak.toFixed(1)} ${xCur.toFixed(1)},${yCur.toFixed(1)}`;
+    } else {
+      rampPts += `${xT1.toFixed(1)},${yPeak.toFixed(1)} ${xT2.toFixed(1)},${Y_ZERO} ${xCur.toFixed(1)},${Y_ZERO}`;
+    }
+    document.getElementById("rampActive").setAttribute("points", rampPts);
+    document.getElementById("rampDot").setAttribute("cx", xCur.toFixed(1));
+    document.getElementById("rampDot").setAttribute("cy", yCur.toFixed(1));
+
+    let compPts = `${X0},190 `;
+    if (simTime <= t2End) {
+      compPts += `${xCur.toFixed(1)},190`;
+    } else {
+      compPts += `${xT2.toFixed(1)},190 ${xT2.toFixed(1)},226 ${xCur.toFixed(1)},226`;
+    }
+    document.getElementById("compActive").setAttribute("points", compPts);
+
+    // Clip active clock path to xCur using stroke-dasharray
+    const activeClk = document.getElementById("activeClkPath");
+    if (activeClk) {
+      const totalLen = activeClk.getTotalLength();
+      const progressFrac = Math.min(1, simTime / T_TOTAL);
+      activeClk.setAttribute("stroke-dasharray", `${totalLen * progressFrac} ${totalLen}`);
+    }
+
+    document.getElementById("timeCursor").setAttribute("x1", xCur.toFixed(1));
+    document.getElementById("timeCursor").setAttribute("x2", xCur.toFixed(1));
+
+    // Update Readout Bar
+    document.getElementById("mVinst").textContent = vint.toFixed(2) + " V";
+    document.getElementById("mCount").textContent = `${currentCount} / ${targetN2}`;
+  }
+
+  function animate(timestamp) {
+    if (playing) {
+      if (lastTimestamp !== null) {
+        const dt = (timestamp - lastTimestamp) / 1000;
+        simTime += dt * 0.48 * speed;
+        if (simTime > T_TOTAL) {
+          simTime = 0;
+        }
+      }
+      lastTimestamp = timestamp;
+      renderFrame();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  updateStaticGeometry();
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>

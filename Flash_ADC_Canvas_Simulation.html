@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3-Bit Flash ADC Interactive Simulation — Glasgow Clyde College</title>
+<style>
+  :root {
+    --charcoal: #2b2727;
+    --vanilla: #faefe6;
+    --yellow: #ffd200;
+    --pink: #f964f5;
+    --mint: #77f1b6;
+    --blue: #005eff;
+    --coral: #ff6359;
+    --white: #ffffff;
+    --border: #d8cfc7;
+    --muted: #5a5454;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--vanilla);
+    color: var(--charcoal);
+    padding: 14px;
+    line-height: 1.4;
+  }
+  .container {
+    max-width: 1080px;
+    margin: 0 auto;
+    background: var(--white);
+    border: 2px solid var(--charcoal);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(43, 39, 39, 0.08);
+  }
+  .header {
+    background: var(--charcoal);
+    color: var(--vanilla);
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 5px solid var(--pink);
+  }
+  .header-title {
+    font-size: 1.18rem;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+  }
+  .header-sub {
+    font-size: 0.85rem;
+    color: var(--yellow);
+    font-weight: 600;
+  }
+  .badge {
+    background: var(--pink);
+    color: var(--charcoal);
+    font-weight: 800;
+    font-size: 0.78rem;
+    padding: 5px 11px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .controls {
+    background: var(--vanilla);
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--white);
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .control-group label {
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+  input[type="range"] {
+    width: 165px;
+    accent-color: var(--blue);
+    cursor: pointer;
+  }
+  .btn {
+    background: var(--charcoal);
+    color: var(--white);
+    border: none;
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.15s ease;
+  }
+  .btn:hover { background: var(--blue); }
+  .btn.active { background: var(--blue); color: var(--white); }
+  .btn-secondary {
+    background: var(--white);
+    color: var(--charcoal);
+    border: 1.5px solid var(--charcoal);
+  }
+  .btn-secondary:hover { background: var(--yellow); }
+  .readout-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    padding: 12px 18px;
+    background: #fcf9f6;
+    border-bottom: 1px solid var(--border);
+  }
+  .readout-card {
+    background: var(--white);
+    border: 1.5px solid var(--charcoal);
+    border-radius: 10px;
+    padding: 8px 12px;
+  }
+  .readout-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .readout-val {
+    font-size: 1.15rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+    padding: 14px 18px;
+  }
+  @media (max-width: 860px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    border: 1.5px solid var(--charcoal);
+    border-radius: 12px;
+    background: var(--white);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-title {
+    font-size: 0.88rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    margin-top: 6px;
+    color: var(--muted);
+  }
+  .dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .footer-note {
+    background: var(--vanilla);
+    padding: 9px 18px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <div class="header-title">3-Bit Flash (Parallel Comparator) ADC — Live Circuit Operation</div>
+      <div class="header-sub">V<sub>ref</sub> = 8.00 V &bull; 7 Parallel Comparators (2<sup>3</sup> &minus; 1) &bull; 1 LSB = 1.00 V (Mid-Tread Ladder)</div>
+    </div>
+    <span class="badge">HND Electronic Engineering</span>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label for="vinSlider">Manual V<sub>in</sub>:</label>
+      <input type="range" id="vinSlider" min="0" max="8" step="0.05" value="4.60">
+      <span id="vinSliderVal" style="font-weight:800; min-width:52px;">4.60 V</span>
+    </div>
+
+    <div class="control-group">
+      <label>Signal Mode:</label>
+      <button class="btn active" id="btnSine" onclick="setMode('sine')">Auto Sine Wave</button>
+      <button class="btn btn-secondary" id="btnRamp" onclick="setMode('ramp')">Auto Ramp</button>
+      <button class="btn btn-secondary" id="btnManual" onclick="setMode('manual')">Manual Slider</button>
+    </div>
+
+    <div class="control-group">
+      <button class="btn btn-secondary" id="btnPause" onclick="togglePause()">Pause</button>
+      <label for="speedSlider" style="margin-left:4px;">Speed:</label>
+      <input type="range" id="speedSlider" min="0.2" max="2.5" step="0.1" value="1.0" style="width:85px;">
+    </div>
+  </div>
+
+  <div class="readout-bar">
+    <div class="readout-card">
+      <div class="readout-label">Analogue Input (V<sub>in</sub>)</div>
+      <div class="readout-val" id="roVin" style="color:var(--blue);">4.60 V</div>
+    </div>
+    <div class="readout-card">
+      <div class="readout-label">Active Comparators</div>
+      <div class="readout-val" id="roActive">5 of 7 HIGH</div>
+    </div>
+    <div class="readout-card">
+      <div class="readout-label">Thermometer Code (C7&rarr;C1)</div>
+      <div class="readout-val" id="roThermo" style="font-family:monospace;">0011111</div>
+    </div>
+    <div class="readout-card" style="background:#f3fff9;">
+      <div class="readout-label">3-Bit Binary Output (D2 D1 D0)</div>
+      <div class="readout-val" id="roBinary" style="color:#0a6b3e; font-family:monospace;">101 (5)</div>
+    </div>
+    <div class="readout-card">
+      <div class="readout-label">Quantised Level &amp; Error</div>
+      <div class="readout-val" id="roError">5.00 V (&minus;0.40 V)</div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <!-- Left Panel: ANSI Schematic -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>ANSI Circuit Schematic (Resistor Ladder, Comparators &amp; Priority Encoder)</span>
+        <span style="font-size:0.75rem; color:var(--muted);">Real-time node states</span>
+      </div>
+      <svg id="schematicSvg" viewBox="0 0 600 470" xmlns="http://www.w3.org/2000/svg">
+        <!-- Background subtle grid -->
+        <rect x="0" y="0" width="600" height="470" fill="#ffffff"/>
+
+        <!-- Vref Top Supply -->
+        <line x1="115" y1="22" x2="115" y2="42" stroke="#2b2727" stroke-width="2.5"/>
+        <line x1="95" y1="22" x2="135" y2="22" stroke="#2b2727" stroke-width="3"/>
+        <text x="115" y="15" text-anchor="middle" font-size="12" font-weight="800" fill="#2b2727">Vref = +8.00 V</text>
+
+        <!-- Vin Bus on Left -->
+        <text x="24" y="45" text-anchor="middle" font-size="12" font-weight="800" fill="#005eff">Vin</text>
+        <line id="vinBus" x1="24" y1="52" x2="24" y2="405" stroke="#005eff" stroke-width="3"/>
+
+        <!-- Priority Encoder Block -->
+        <rect x="378" y="55" width="118" height="365" rx="8" fill="#faefe6" stroke="#2b2727" stroke-width="2.2"/>
+        <text x="437" y="218" text-anchor="middle" font-size="13" font-weight="800" fill="#2b2727">8-to-3</text>
+        <text x="437" y="236" text-anchor="middle" font-size="13" font-weight="800" fill="#2b2727">Priority</text>
+        <text x="437" y="254" text-anchor="middle" font-size="13" font-weight="800" fill="#2b2727">Encoder</text>
+        <text x="437" y="276" text-anchor="middle" font-size="10" font-weight="700" fill="#5a5454">(Thermometer</text>
+        <text x="437" y="290" text-anchor="middle" font-size="10" font-weight="700" fill="#5a5454">to Binary)</text>
+
+        <!-- Output Latch / Flip-Flops -->
+        <rect x="520" y="155" width="66" height="165" rx="8" fill="#ffd200" stroke="#2b2727" stroke-width="2.2"/>
+        <text x="553" y="176" text-anchor="middle" font-size="11" font-weight="800" fill="#2b2727">D-Latch</text>
+
+        <!-- Dynamic Comparator & Resistor Nodes Container -->
+        <g id="ladderGroup"></g>
+
+        <!-- Ground at Bottom of Ladder -->
+        <line x1="115" y1="432" x2="115" y2="448" stroke="#2b2727" stroke-width="2.2"/>
+        <line x1="101" y1="448" x2="129" y2="448" stroke="#2b2727" stroke-width="2.5"/>
+        <line x1="106" y1="454" x2="124" y2="454" stroke="#2b2727" stroke-width="2.2"/>
+        <line x1="111" y1="460" x2="119" y2="460" stroke="#2b2727" stroke-width="2"/>
+      </svg>
+      <div class="legend">
+        <span><span class="dot" style="background:#00b862;"></span>Comparator HIGH (Vin &gt; Vtap)</span>
+        <span><span class="dot" style="background:#ff6359;"></span>Comparator LOW (Vin &le; Vtap)</span>
+        <span><span class="dot" style="background:#005eff;"></span>Analogue Vin Bus</span>
+      </div>
+    </div>
+
+    <!-- Right Panel: Live Waveform & Quantised Staircase -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>Live Waveform vs. Quantised Staircase</span>
+        <span style="font-size:0.75rem; color:var(--muted);">Instantaneous 1-cycle conversion</span>
+      </div>
+      <svg id="waveSvg" viewBox="0 0 430 470" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="0" width="430" height="470" fill="#ffffff"/>
+        <g id="waveGrid"></g>
+        <polyline id="analogTrace" fill="none" stroke="#005eff" stroke-width="2.8"/>
+        <polyline id="digitalTrace" fill="none" stroke="#00a859" stroke-width="2.6"/>
+        <line id="cursorLine" x1="390" y1="35" x2="390" y2="415" stroke="#2b2727" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <circle id="analogDot" cx="390" cy="225" r="6" fill="#005eff" stroke="#ffffff" stroke-width="2"/>
+        <circle id="digitalDot" cx="390" cy="225" r="5.5" fill="#00a859" stroke="#ffffff" stroke-width="2"/>
+        <g id="waveLabels"></g>
+      </svg>
+      <div class="legend">
+        <span><span class="dot" style="background:#005eff;"></span>Continuous Input (Vin)</span>
+        <span><span class="dot" style="background:#00a859;"></span>Reconstructed 3-Bit Output</span>
+        <span><span class="dot" style="background:#d0c7bf;"></span>Comparator Thresholds (0.5 V – 6.5 V)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <span><strong>How it works:</strong> All 7 comparators compare V<sub>in</sub> against resistor tap voltages simultaneously in a single clock cycle, producing a thermometer code that the priority encoder converts straight to binary.</span>
+    <span>Glasgow Clyde College &bull; HND Electronics</span>
+  </div>
+</div>
+
+<script>
+  const thresholds = [6.5, 5.5, 4.5, 3.5, 2.5, 1.5, 0.5]; // C7 down to C1
+  const resLabels = ["1.5R", "R", "R", "R", "R", "R", "R", "0.5R"];
+  const compY = [68, 120, 172, 224, 276, 328, 380];
+
+  let mode = 'sine';
+  let paused = false;
+  let phase = 0;
+  let manualVin = 4.60;
+  const maxPoints = 150;
+  let analogHistory = [];
+  let digitalHistory = [];
+
+  // Initialize history
+  for (let i = 0; i < maxPoints; i++) {
+    const v = 4.0 + 3.6 * Math.sin((i / maxPoints) * Math.PI * 2);
+    analogHistory.push(v);
+    digitalHistory.push(quantize(v).code);
+  }
+
+  function quantize(vin) {
+    let count = 0;
+    const states = [];
+    for (let i = 0; i < thresholds.length; i++) {
+      const high = vin > thresholds[i];
+      states.push(high ? 1 : 0);
+      if (high) count++;
+    }
+    return { code: count, states: states };
+  }
+
+  function buildSchematic() {
+    const g = document.getElementById('ladderGroup');
+    let svg = '';
+
+    // Draw top resistor (1.5R) from y=42 to y=68
+    svg += drawZigZag(115, 42, 68, "1.5R");
+
+    for (let i = 0; i < 7; i++) {
+      const y = compY[i];
+      const compNum = 7 - i;
+      const tapV = thresholds[i].toFixed(1) + "V";
+
+      // Tap node dot & wire to comparator (-) input
+      svg += `<circle cx="115" cy="${y}" r="3.5" fill="#2b2727"/>`;
+      svg += `<line x1="115" y1="${y}" x2="188" y2="${y + 8}" stroke="#2b2727" stroke-width="1.8"/>`;
+      svg += `<text x="148" y="${y - 4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5a5454">${tapV}</text>`;
+
+      // Vin wire from left bus to comparator (+) input
+      svg += `<circle cx="24" cy="${y - 8}" r="3.5" fill="#005eff"/>`;
+      svg += `<line x1="24" y1="${y - 8}" x2="188" y2="${y - 8}" stroke="#005eff" stroke-width="1.8"/>`;
+
+      // ANSI Triangle Comparator
+      svg += `<polygon id="compTri_${i}" points="188,${y - 18} 188,${y + 18} 234,${y}" fill="#ffffff" stroke="#2b2727" stroke-width="2"/>`;
+      svg += `<text x="195" y="${y - 4}" font-size="11" font-weight="800" fill="#2b2727">+</text>`;
+      svg += `<text x="195" y="${y + 11}" font-size="12" font-weight="800" fill="#2b2727">&minus;</text>`;
+      svg += `<text x="208" y="${y + 3}" font-size="9.5" font-weight="800" fill="#2b2727">C${compNum}</text>`;
+
+      // Output wire from comparator to Priority Encoder
+      svg += `<line id="compWire_${i}" x1="234" y1="${y}" x2="378" y2="${y}" stroke="#ff6359" stroke-width="2.4"/>`;
+
+      // Logic level pill on wire
+      svg += `<rect id="pillBg_${i}" x="288" y="${y - 10}" width="38" height="20" rx="5" fill="#ff6359" stroke="#2b2727" stroke-width="1.2"/>`;
+      svg += `<text id="pillTxt_${i}" x="307" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">0</text>`;
+
+      // Draw resistor below tap
+      const nextY = (i < 6) ? compY[i + 1] : 432;
+      const rLbl = (i < 6) ? "R" : "0.5R";
+      svg += drawZigZag(115, y, nextY, rLbl);
+    }
+
+    // 3 Binary output lines from Priority Encoder to Latch & Output Pins
+    const bitY = [195, 238, 281];
+    const bitNames = ["D2 (MSB)", "D1", "D0 (LSB)"];
+    for (let b = 0; b < 3; b++) {
+      const y = bitY[b];
+      svg += `<line id="encWire_${b}" x1="496" y1="${y}" x2="520" y2="${y}" stroke="#2b2727" stroke-width="2.4"/>`;
+      svg += `<rect id="bitBox_${b}" x="530" y="${y - 12}" width="46" height="24" rx="5" fill="#2b2727"/>`;
+      svg += `<text id="bitVal_${b}" x="553" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="800" fill="#ffd200">0</text>`;
+      svg += `<text x="553" y="${y - 16}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#2b2727">${bitNames[b]}</text>`;
+    }
+
+    g.innerHTML = svg;
+  }
+
+  function drawZigZag(x, y1, y2, label) {
+    const mid = (y1 + y2) / 2;
+    const h = Math.min(18, (y2 - y1) * 0.65);
+    const top = mid - h / 2;
+    const bot = mid + h / 2;
+    const step = h / 4;
+    let d = `M ${x} ${y1} L ${x} ${top} `;
+    d += `L ${x - 6} ${top + step * 0.5} `;
+    d += `L ${x + 6} ${top + step * 1.5} `;
+    d += `L ${x - 6} ${top + step * 2.5} `;
+    d += `L ${x + 6} ${top + step * 3.5} `;
+    d += `L ${x} ${bot} L ${x} ${y2}`;
+    return `<path d="${d}" fill="none" stroke="#2b2727" stroke-width="2"/>
+            <text x="${x - 13}" y="${mid + 3}" text-anchor="end" font-size="10" font-weight="700" fill="#2b2727">${label}</text>`;
+  }
+
+  function buildWaveGrid() {
+    const grid = document.getElementById('waveGrid');
+    const labels = document.getElementById('waveLabels');
+    let gHtml = '';
+    let lHtml = '';
+
+    // Plot area: x from 58 to 395, y from 35 (8V) to 415 (0V)
+    const x0 = 58, x1 = 395, yTop = 35, yBot = 415;
+    const scaleY = (yBot - yTop) / 8.0;
+
+    // Integer voltage gridlines
+    for (let v = 0; v <= 8; v++) {
+      const y = yBot - v * scaleY;
+      gHtml += `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="#ece5df" stroke-width="1"/>`;
+      lHtml += `<text x="${x0 - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" font-weight="700" fill="#5a5454">${v}V</text>`;
+    }
+
+    // Comparator threshold dashed lines
+    for (let i = 0; i < thresholds.length; i++) {
+      const tv = thresholds[i];
+      const y = yBot - tv * scaleY;
+      gHtml += `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="#d5ccc4" stroke-width="1.1" stroke-dasharray="4,4"/>`;
+      lHtml += `<text x="${x1 + 5}" y="${y + 3}" font-size="9.5" font-weight="700" fill="#7a7272">C${7 - i}</text>`;
+    }
+
+    // Axes border
+    gHtml += `<rect x="${x0}" y="${yTop}" width="${x1 - x0}" height="${yBot - yTop}" fill="none" stroke="#2b2727" stroke-width="1.8"/>`;
+    lHtml += `<text x="${(x0 + x1) / 2}" y="442" text-anchor="middle" font-size="11" font-weight="800" fill="#2b2727">Time (Continuous Real-Time Samples)</text>`;
+    lHtml += `<text x="16" y="${(yTop + yBot) / 2}" text-anchor="middle" font-size="11" font-weight="800" fill="#2b2727" transform="rotate(-90 16 ${(yTop + yBot) / 2})">Voltage / Output Code (V)</text>`;
+
+    grid.innerHTML = gHtml;
+    labels.innerHTML = lHtml;
+  }
+
+  function updateUI(vin) {
+    const q = quantize(vin);
+    const code = q.code;
+    const binStr = code.toString(2).padStart(3, '0');
+    const thermoStr = q.states.join('');
+    const err = (code - vin).toFixed(2);
+    const errSign = (code - vin) >= 0 ? '+' : '';
+
+    document.getElementById('vinSliderVal').textContent = vin.toFixed(2) + ' V';
+    document.getElementById('roVin').textContent = vin.toFixed(2) + ' V';
+    document.getElementById('roActive').textContent = `${code} of 7 HIGH`;
+    document.getElementById('roThermo').textContent = thermoStr;
+    document.getElementById('roBinary').textContent = `${binStr} (${code})`;
+    document.getElementById('roError').textContent = `${code.toFixed(2)} V (${errSign}${err} V)`;
+
+    // Update comparators in schematic
+    for (let i = 0; i < 7; i++) {
+      const isHigh = q.states[i] === 1;
+      const color = isHigh ? '#00b862' : '#ff6359';
+      const triFill = isHigh ? '#dfffea' : '#fff0ef';
+      document.getElementById(`compTri_${i}`).setAttribute('fill', triFill);
+      document.getElementById(`compWire_${i}`).setAttribute('stroke', color);
+      document.getElementById(`pillBg_${i}`).setAttribute('fill', color);
+      document.getElementById(`pillTxt_${i}`).textContent = isHigh ? '1' : '0';
+    }
+
+    // Update 3 binary output bits
+    for (let b = 0; b < 3; b++) {
+      const bit = binStr[b];
+      const box = document.getElementById(`bitBox_${b}`);
+      const val = document.getElementById(`bitVal_${b}`);
+      val.textContent = bit;
+      box.setAttribute('fill', bit === '1' ? '#005eff' : '#2b2727');
+      val.setAttribute('fill', bit === '1' ? '#ffffff' : '#ffd200');
+    }
+
+    // Update waveform traces
+    const x0 = 58, x1 = 395, yTop = 35, yBot = 415;
+    const scaleY = (yBot - yTop) / 8.0;
+    const stepX = (x1 - x0) / (maxPoints - 1);
+
+    let aPts = '';
+    let dPts = '';
+    for (let i = 0; i < analogHistory.length; i++) {
+      const px = x0 + i * stepX;
+      const pyA = yBot - analogHistory[i] * scaleY;
+      const pyD = yBot - digitalHistory[i] * scaleY;
+      aPts += `${px.toFixed(1)},${pyA.toFixed(1)} `;
+      if (i > 0) {
+        const prevPyD = yBot - digitalHistory[i - 1] * scaleY;
+        dPts += `${px.toFixed(1)},${prevPyD.toFixed(1)} `;
+      }
+      dPts += `${px.toFixed(1)},${pyD.toFixed(1)} `;
+    }
+
+    document.getElementById('analogTrace').setAttribute('points', aPts.trim());
+    document.getElementById('digitalTrace').setAttribute('points', dPts.trim());
+
+    const lastY_A = yBot - vin * scaleY;
+    const lastY_D = yBot - code * scaleY;
+    document.getElementById('analogDot').setAttribute('cy', lastY_A.toFixed(1));
+    document.getElementById('digitalDot').setAttribute('cy', lastY_D.toFixed(1));
+  }
+
+  function setMode(newMode) {
+    mode = newMode;
+    document.getElementById('btnSine').className = mode === 'sine' ? 'btn active' : 'btn btn-secondary';
+    document.getElementById('btnRamp').className = mode === 'ramp' ? 'btn active' : 'btn btn-secondary';
+    document.getElementById('btnManual').className = mode === 'manual' ? 'btn active' : 'btn btn-secondary';
+  }
+
+  function togglePause() {
+    paused = !paused;
+    document.getElementById('btnPause').textContent = paused ? 'Resume' : 'Pause';
+  }
+
+  document.getElementById('vinSlider').addEventListener('input', (e) => {
+    manualVin = parseFloat(e.target.value);
+    if (mode !== 'manual') setMode('manual');
+  });
+
+  function animate() {
+    if (!paused) {
+      const speed = parseFloat(document.getElementById('speedSlider').value);
+      let vin = manualVin;
+
+      if (mode === 'sine') {
+        phase += 0.035 * speed;
+        vin = 4.0 + 3.75 * Math.sin(phase);
+        document.getElementById('vinSlider').value = vin.toFixed(2);
+      } else if (mode === 'ramp') {
+        phase += 0.025 * speed;
+        const cycle = (phase % (Math.PI * 2)) / (Math.PI * 2);
+        vin = cycle * 8.0;
+        document.getElementById('vinSlider').value = vin.toFixed(2);
+      }
+
+      analogHistory.push(vin);
+      digitalHistory.push(quantize(vin).code);
+      if (analogHistory.length > maxPoints) {
+        analogHistory.shift();
+        digitalHistory.shift();
+      }
+      updateUI(vin);
+    }
+    requestAnimationFrame(animate);
+  }
+
+  buildSchematic();
+  buildWaveGrid();
+  updateUI(manualVin);
+  animate();
+</script>
+</body>
+</html>

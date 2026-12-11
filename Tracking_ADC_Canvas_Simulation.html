@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4-Bit Tracking (Servo) ADC Interactive Simulation</title>
+<style>
+  :root {
+    --charcoal: #2b2727;
+    --vanilla: #faefe6;
+    --yellow: #ffd200;
+    --pink: #f964f5;
+    --mint: #77f1b6;
+    --blue: #005eff;
+    --coral: #ff6359;
+    --white: #ffffff;
+    --border: #d9cfc6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--vanilla);
+    color: var(--charcoal);
+    padding: 12px;
+    line-height: 1.4;
+  }
+  .container {
+    max-width: 1080px;
+    margin: 0 auto;
+    background: var(--white);
+    border: 3px solid var(--charcoal);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 6px 18px rgba(43, 39, 39, 0.12);
+  }
+  .header {
+    background: var(--charcoal);
+    color: var(--vanilla);
+    padding: 12px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .header-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .badge {
+    background: var(--pink);
+    color: var(--charcoal);
+    font-weight: 800;
+    font-size: 0.78rem;
+    padding: 3px 9px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .header h1 {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
+  .controls {
+    background: var(--vanilla);
+    padding: 10px 16px;
+    border-bottom: 2px solid var(--charcoal);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  label {
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+  input[type="range"] {
+    accent-color: var(--blue);
+    cursor: pointer;
+    width: 145px;
+  }
+  .val-pill {
+    background: var(--charcoal);
+    color: var(--yellow);
+    font-weight: 800;
+    font-family: monospace;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    min-width: 62px;
+    text-align: center;
+  }
+  button {
+    background: var(--white);
+    color: var(--charcoal);
+    border: 2px solid var(--charcoal);
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-weight: 700;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  button:hover { background: var(--yellow); }
+  button.active {
+    background: var(--blue);
+    color: var(--white);
+  }
+  button.btn-step { background: var(--mint); }
+  button.btn-step:hover { background: #5be3a1; }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 12px;
+    padding: 12px;
+    background: var(--vanilla);
+  }
+  @media (max-width: 840px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--white);
+    border: 2px solid var(--charcoal);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-title {
+    font-size: 0.88rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid var(--vanilla);
+    padding-bottom: 4px;
+  }
+  .status-tag {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-weight: 800;
+    border: 1.5px solid var(--charcoal);
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .telemetry {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    padding: 0 12px 10px 12px;
+    background: var(--vanilla);
+  }
+  @media (max-width: 720px) {
+    .telemetry { grid-template-columns: repeat(2, 1fr); }
+  }
+  .metric {
+    background: var(--white);
+    border: 2px solid var(--charcoal);
+    border-radius: 8px;
+    padding: 6px 10px;
+    text-align: center;
+  }
+  .metric-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #5a5252;
+  }
+  .metric-value {
+    font-size: 1.02rem;
+    font-weight: 800;
+    font-family: monospace;
+    margin-top: 2px;
+  }
+  .banner {
+    margin: 0 12px 12px 12px;
+    background: var(--charcoal);
+    color: var(--vanilla);
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .banner strong { color: var(--yellow); }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="header-title">
+      <span class="badge">HND Electronics</span>
+      <h1>4-Bit Tracking (Servo) ADC Interactive Simulation</h1>
+    </div>
+    <div style="font-size:0.8rem; font-weight:700; color:#ffd200;">V<sub>ref</sub> = 8.00 V &bull; 1 LSB = 0.50 V</div>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label>Signal Mode:</label>
+      <button id="btnManual" class="active" onclick="setMode('manual')">Manual V<sub>in</sub></button>
+      <button id="btnSine" onclick="setMode('sine')">Slow Sine</button>
+      <button id="btnFastSine" onclick="setMode('fast')">Fast Sine (Slew Limit)</button>
+      <button id="btnStep" onclick="setMode('step')">Step Jump</button>
+    </div>
+
+    <div class="control-group" id="manualControls">
+      <label for="vinSlider">V<sub>in</sub>:</label>
+      <input type="range" id="vinSlider" min="0" max="7.5" step="0.05" value="4.80" oninput="onSliderChange(this.value)">
+      <span class="val-pill" id="vinDisplay">4.80 V</span>
+    </div>
+
+    <div class="control-group">
+      <button id="btnPlayPause" onclick="togglePlay()">Pause</button>
+      <button class="btn-step" onclick="stepClock()">Step 1 Clock</button>
+      <button onclick="resetSim()">Reset</button>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <!-- Left: ANSI Circuit Schematic -->
+    <div class="card">
+      <div class="card-title">
+        <span>ANSI / IEEE 315 Circuit Schematic</span>
+        <span id="dirBadge" class="status-tag" style="background:var(--mint);">COUNT UP (+1)</span>
+      </div>
+      <svg viewBox="0 0 480 310" xmlns="http://www.w3.org/2000/svg">
+        <!-- Background subtle grid -->
+        <rect x="2" y="2" width="476" height="306" rx="8" fill="#fdfaf7" stroke="#e6dcd3" stroke-width="1.5"/>
+
+        <!-- Input Vin line -->
+        <text x="16" y="72" font-size="13" font-weight="800" fill="#005eff">V<tspan dy="3" font-size="10">in</tspan></text>
+        <text id="svgVinVal" x="14" y="92" font-size="12" font-weight="800" font-family="monospace" fill="#2b2727">4.80V</text>
+        <line x1="52" y1="74" x2="115" y2="74" stroke="#005eff" stroke-width="3"/>
+        <circle cx="52" cy="74" r="4" fill="#005eff"/>
+
+        <!-- Feedback Vdac line to inverting input -->
+        <polyline points="235,245 78,245 78,106 115,106" fill="none" stroke="#ff6359" stroke-width="3"/>
+        <text x="84" y="237" font-size="12" font-weight="800" fill="#ff6359">V<tspan dy="3" font-size="9">dac</tspan> = <tspan id="svgVdacVal" font-family="monospace">0.00V</tspan></text>
+
+        <!-- ANSI Comparator Triangle -->
+        <polygon points="115,52 115,128 188,90" fill="#ffffff" stroke="#2b2727" stroke-width="3"/>
+        <text x="122" y="79" font-size="15" font-weight="900" fill="#005eff">+</text>
+        <text x="123" y="112" font-size="16" font-weight="900" fill="#ff6359">&minus;</text>
+        <text x="126" y="44" font-size="11" font-weight="800" fill="#2b2727">COMPARATOR</text>
+
+        <!-- Comparator Output to Up/Down Control -->
+        <line id="compWire" x1="188" y1="90" x2="255" y2="90" stroke="#2b2727" stroke-width="3"/>
+        <rect id="compPill" x="196" y="65" width="52" height="20" rx="4" fill="#77f1b6" stroke="#2b2727" stroke-width="1.5"/>
+        <text id="compText" x="222" y="79" text-anchor="middle" font-size="11" font-weight="800" fill="#2b2727">UP (1)</text>
+
+        <!-- Clock Input -->
+        <text x="202" y="138" font-size="12" font-weight="800" fill="#2b2727">CLK</text>
+        <line x1="230" y1="134" x2="255" y2="134" stroke="#2b2727" stroke-width="2.5"/>
+        <circle id="clkDot" cx="222" cy="134" r="5" fill="#ffd200" stroke="#2b2727" stroke-width="1.5"/>
+
+        <!-- 4-Bit Up/Down Counter Block -->
+        <rect x="255" y="55" width="195" height="105" rx="8" fill="#ffffff" stroke="#2b2727" stroke-width="3"/>
+        <!-- Dynamic clock triangle -->
+        <polyline points="255,127 265,134 255,141" fill="none" stroke="#2b2727" stroke-width="2"/>
+        <text x="266" y="94" font-size="11" font-weight="800" fill="#2b2727">UP / &overline;DN</text>
+        <text x="358" y="75" text-anchor="middle" font-size="12" font-weight="800" fill="#2b2727">4-BIT UP/DOWN COUNTER</text>
+
+        <!-- Counter Bit Boxes -->
+        <g transform="translate(274, 102)">
+          <rect id="bitBox3" x="0" y="0" width="36" height="42" rx="5" fill="#faefe6" stroke="#2b2727" stroke-width="2"/>
+          <text x="18" y="14" text-anchor="middle" font-size="9" font-weight="700" fill="#5a5252">B3</text>
+          <text id="bitVal3" x="18" y="34" text-anchor="middle" font-size="16" font-weight="800" font-family="monospace" fill="#2b2727">0</text>
+
+          <rect id="bitBox2" x="43" y="0" width="36" height="42" rx="5" fill="#faefe6" stroke="#2b2727" stroke-width="2"/>
+          <text x="61" y="14" text-anchor="middle" font-size="9" font-weight="700" fill="#5a5252">B2</text>
+          <text id="bitVal2" x="61" y="34" text-anchor="middle" font-size="16" font-weight="800" font-family="monospace" fill="#2b2727">0</text>
+
+          <rect id="bitBox1" x="86" y="0" width="36" height="42" rx="5" fill="#faefe6" stroke="#2b2727" stroke-width="2"/>
+          <text x="104" y="14" text-anchor="middle" font-size="9" font-weight="700" fill="#5a5252">B1</text>
+          <text id="bitVal1" x="104" y="34" text-anchor="middle" font-size="16" font-weight="800" font-family="monospace" fill="#2b2727">0</text>
+
+          <rect id="bitBox0" x="129" y="0" width="36" height="42" rx="5" fill="#faefe6" stroke="#2b2727" stroke-width="2"/>
+          <text x="147" y="14" text-anchor="middle" font-size="9" font-weight="700" fill="#5a5252">B0</text>
+          <text id="bitVal0" x="147" y="34" text-anchor="middle" font-size="16" font-weight="800" font-family="monospace" fill="#2b2727">0</text>
+        </g>
+
+        <!-- Digital Output Bus to Right -->
+        <line x1="450" y1="108" x2="472" y2="108" stroke="#2b2727" stroke-width="4"/>
+        <text x="454" y="98" font-size="10" font-weight="800" fill="#2b2727">OUT</text>
+
+        <!-- Bus down to 4-Bit DAC -->
+        <line x1="352" y1="160" x2="352" y2="210" stroke="#2b2727" stroke-width="3"/>
+        <polygon points="347,203 357,203 352,211" fill="#2b2727"/>
+        <text x="360" y="190" font-size="11" font-weight="800" fill="#2b2727">4-Bit Bus</text>
+
+        <!-- 4-Bit DAC Block -->
+        <rect x="235" y="212" width="165" height="66" rx="8" fill="#ffd200" stroke="#2b2727" stroke-width="3"/>
+        <text x="317" y="238" text-anchor="middle" font-size="13" font-weight="800" fill="#2b2727">4-BIT FEEDBACK DAC</text>
+        <text id="dacFormula" x="317" y="260" text-anchor="middle" font-size="11" font-weight="800" font-family="monospace" fill="#2b2727">Count: 0 &times; 0.50V = 0.00V</text>
+
+        <!-- Vref line into DAC -->
+        <line x1="432" y1="245" x2="400" y2="245" stroke="#2b2727" stroke-width="2.5"/>
+        <circle cx="432" cy="245" r="4" fill="#2b2727"/>
+        <text x="436" y="241" font-size="11" font-weight="800" fill="#2b2727">V<tspan dy="3" font-size="9">ref</tspan></text>
+        <text x="436" y="256" font-size="10" font-weight="700" fill="#2b2727">8.0V</text>
+      </svg>
+    </div>
+
+    <!-- Right: Live Tracking Waveform Plot -->
+    <div class="card">
+      <div class="card-title">
+        <span>Real-Time Tracking &amp; Dither Waveform</span>
+        <span id="stateBadge" class="status-tag" style="background:var(--yellow);">ACQUIRING</span>
+      </div>
+      <svg id="waveSvg" viewBox="0 0 480 310" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="2" width="476" height="306" rx="8" fill="#fdfaf7" stroke="#e6dcd3" stroke-width="1.5"/>
+
+        <!-- Top Plot: Vin vs Vdac (y: 22 to 192) -->
+        <text x="44" y="16" font-size="11" font-weight="800" fill="#2b2727">Analogue V<tspan dy="2" font-size="8">in</tspan><tspan dy="-2"> (Blue) vs Feedback V</tspan><tspan dy="2" font-size="8">dac</tspan><tspan dy="-2"> Staircase (Coral)</tspan></text>
+        <rect x="44" y="22" width="422" height="170" fill="#ffffff" stroke="#2b2727" stroke-width="1.5"/>
+
+        <!-- Horizontal grid lines for voltage -->
+        <g stroke="#ece4dc" stroke-width="1">
+          <line x1="44" y1="43" x2="466" y2="43"/>
+          <line x1="44" y1="64" x2="466" y2="64"/>
+          <line x1="44" y1="86" x2="466" y2="86"/>
+          <line x1="44" y1="107" x2="466" y2="107"/>
+          <line x1="44" y1="128" x2="466" y2="128"/>
+          <line x1="44" y1="149" x2="466" y2="149"/>
+          <line x1="44" y1="171" x2="466" y2="171"/>
+        </g>
+        <!-- Y-Axis Labels -->
+        <g font-size="10" font-weight="700" font-family="monospace" fill="#5a5252" text-anchor="end">
+          <text x="39" y="26">8V</text>
+          <text x="39" y="68">6V</text>
+          <text x="39" y="111">4V</text>
+          <text x="39" y="153">2V</text>
+          <text x="39" y="194">0V</text>
+        </g>
+
+        <!-- Dynamic Vin and Vdac Polylines -->
+        <polyline id="vinPath" fill="none" stroke="#005eff" stroke-width="2.5" points=""/>
+        <polyline id="vdacPath" fill="none" stroke="#ff6359" stroke-width="2.5" points=""/>
+        <circle id="vinHead" cx="466" cy="107" r="4.5" fill="#005eff"/>
+        <circle id="vdacHead" cx="466" cy="192" r="4.5" fill="#ff6359"/>
+
+        <!-- Bottom Plot: Comparator UP/DOWN Logic (y: 218 to 282) -->
+        <text x="44" y="212" font-size="11" font-weight="800" fill="#2b2727">Comparator Output / Counter Direction (1 = Count Up, 0 = Count Down)</text>
+        <rect x="44" y="218" width="422" height="62" fill="#ffffff" stroke="#2b2727" stroke-width="1.5"/>
+        <line x1="44" y1="249" x2="466" y2="249" stroke="#ece4dc" stroke-width="1" stroke-dasharray="4,3"/>
+        <g font-size="10" font-weight="700" font-family="monospace" fill="#5a5252" text-anchor="end">
+          <text x="39" y="228">UP</text>
+          <text x="39" y="278">DN</text>
+        </g>
+        <polyline id="compPath" fill="none" stroke="#2b2727" stroke-width="2.2" points=""/>
+
+        <!-- Legend footer -->
+        <text x="255" y="299" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5a5252">Time (1 Clock Cycle per Step &bull; Continuous Tracking without Reset)</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Telemetry Cards -->
+  <div class="telemetry">
+    <div class="metric">
+      <div class="metric-label">Analogue V<sub>in</sub></div>
+      <div class="metric-value" id="metVin" style="color:#005eff;">4.80 V</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Feedback V<sub>dac</sub></div>
+      <div class="metric-value" id="metVdac" style="color:#ff6359;">0.00 V</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Counter (Dec)</div>
+      <div class="metric-value" id="metDec">0 / 15</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">4-Bit Output</div>
+      <div class="metric-value" id="metBin">0000</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Tracking Error</div>
+      <div class="metric-value" id="metErr">+4.80 V</div>
+    </div>
+  </div>
+
+  <!-- Dynamic Explanation Banner -->
+  <div class="banner" id="explainBanner">
+    <strong>Acquisition Phase:</strong> V<sub>in</sub> (4.80 V) &gt; V<sub>dac</sub> (0.00 V), so Comparator = 1 and counter increments by +1 LSB per clock.
+  </div>
+</div>
+
+<script>
+  const VREF = 8.0;
+  const BITS = 4;
+  const MAX_CODE = 15;
+  const LSB = VREF / Math.pow(2, BITS); // 0.50 V
+  const MAX_HISTORY = 70;
+
+  let mode = 'manual';
+  let isPlaying = true;
+  let manualVin = 4.80;
+  let currentVin = 4.80;
+  let counter = 0;
+  let tick = 0;
+  let compOut = 1;
+  let history = [];
+  let timer = null;
+
+  function initHistory() {
+    history = [];
+    for (let i = 0; i < MAX_HISTORY; i++) {
+      history.push({ vin: currentVin, vdac: counter * LSB, comp: 1 });
+    }
+  }
+
+  function computeVin() {
+    if (mode === 'manual') {
+      return manualVin;
+    } else if (mode === 'sine') {
+      // Slow sine wave well within slew rate limit
+      return 3.75 + 3.10 * Math.sin(tick * 0.08);
+    } else if (mode === 'fast') {
+      // Fast sine wave exceeding 1 LSB/clock slew rate
+      return 3.75 + 3.40 * Math.sin(tick * 0.34);
+    } else if (mode === 'step') {
+      // Alternates between 1.70 V and 6.20 V every 32 clocks
+      return (Math.floor(tick / 32) % 2 === 0) ? 1.70 : 6.20;
+    }
+    return manualVin;
+  }
+
+  function stepClock() {
+    tick++;
+    currentVin = computeVin();
+    const vdac = counter * LSB;
+
+    // Comparator compares Vin (+) vs Vdac (-)
+    if (currentVin >= vdac) {
+      compOut = 1;
+      if (counter < MAX_CODE) counter++;
+    } else {
+      compOut = 0;
+      if (counter > 0) counter--;
+    }
+
+    const newVdac = counter * LSB;
+    history.push({ vin: currentVin, vdac: newVdac, comp: compOut });
+    if (history.length > MAX_HISTORY) history.shift();
+
+    updateUI();
+  }
+
+  function updateUI() {
+    const vdac = counter * LSB;
+    const err = currentVin - vdac;
+    const binStr = counter.toString(2).padStart(4, '0');
+
+    // Update telemetry
+    document.getElementById('metVin').textContent = currentVin.toFixed(2) + ' V';
+    document.getElementById('metVdac').textContent = vdac.toFixed(2) + ' V';
+    document.getElementById('metDec').textContent = counter + ' / 15';
+    document.getElementById('metBin').textContent = binStr;
+    document.getElementById('metErr').textContent = (err >= 0 ? '+' : '') + err.toFixed(2) + ' V';
+
+    if (mode !== 'manual') {
+      document.getElementById('vinSlider').value = currentVin.toFixed(2);
+      document.getElementById('vinDisplay').textContent = currentVin.toFixed(2) + ' V';
+    }
+
+    // Update Schematic Text & Bits
+    document.getElementById('svgVinVal').textContent = currentVin.toFixed(2) + 'V';
+    document.getElementById('svgVdacVal').textContent = vdac.toFixed(2) + 'V';
+    document.getElementById('dacFormula').textContent = `Count: ${counter} × 0.50V = ${vdac.toFixed(2)}V`;
+
+    for (let b = 0; b < 4; b++) {
+      const bitVal = (counter >> b) & 1;
+      document.getElementById('bitVal' + b).textContent = bitVal;
+      document.getElementById('bitBox' + b).setAttribute('fill', bitVal ? '#77f1b6' : '#faefe6');
+    }
+
+    // Pulse clock dot
+    const clkDot = document.getElementById('clkDot');
+    clkDot.setAttribute('fill', tick % 2 === 0 ? '#ffd200' : '#f964f5');
+
+    // Direction badge & Comparator pill
+    const dirBadge = document.getElementById('dirBadge');
+    const compPill = document.getElementById('compPill');
+    const compText = document.getElementById('compText');
+
+    if (compOut === 1) {
+      dirBadge.textContent = 'COUNT UP (+1)';
+      dirBadge.style.background = '#77f1b6';
+      compPill.setAttribute('fill', '#77f1b6');
+      compText.textContent = 'UP (1)';
+    } else {
+      dirBadge.textContent = 'COUNT DOWN (-1)';
+      dirBadge.style.background = '#ff6359';
+      compPill.setAttribute('fill', '#ff6359');
+      compText.textContent = 'DN (0)';
+    }
+
+    // Determine tracking state: Acquiring, Locked (1-LSB Dither), or Slew-Rate Limited
+    const stateBadge = document.getElementById('stateBadge');
+    const banner = document.getElementById('explainBanner');
+    const absErr = Math.abs(err);
+
+    if (absErr <= LSB + 0.02) {
+      stateBadge.textContent = 'LOCKED (1-LSB DITHER)';
+      stateBadge.style.background = '#77f1b6';
+      banner.innerHTML = `<strong>Locked / Hunting (±1 LSB Dither):</strong> V<sub>dac</sub> (${vdac.toFixed(2)} V) has caught up to V<sub>in</sub> (${currentVin.toFixed(2)} V). The counter oscillates by ±1 LSB around the true analogue value.`;
+    } else if (mode === 'fast' && absErr > 1.2 * LSB) {
+      stateBadge.textContent = 'SLEW-RATE LIMITED!';
+      stateBadge.style.background = '#ff6359';
+      banner.innerHTML = `<strong>Slew-Rate Distortion:</strong> V<sub>in</sub> is changing faster than 1 LSB per clock cycle (SR<sub>max</sub> = 1 LSB &times; f<sub>clk</sub>), causing V<sub>dac</sub> to lag behind the input signal.`;
+    } else {
+      stateBadge.textContent = 'SLEWING / ACQUIRING';
+      stateBadge.style.background = '#ffd200';
+      const dirWord = compOut === 1 ? 'below' : 'above';
+      const actWord = compOut === 1 ? 'incrementing (+1 LSB)' : 'decrementing (-1 LSB)';
+      banner.innerHTML = `<strong>Tracking Acquisition:</strong> V<sub>dac</sub> (${vdac.toFixed(2)} V) is ${dirWord} V<sub>in</sub> (${currentVin.toFixed(2)} V). The Up/Down counter is ${actWord} each clock edge until locked.`;
+    }
+
+    renderWaveforms();
+  }
+
+  function renderWaveforms() {
+    const xStart = 44;
+    const width = 422;
+    const yTop = 22;
+    const heightTop = 170; // 0V at y=192, 8V at y=22
+
+    const yCompTop = 224;
+    const yCompBot = 274;
+
+    let vinPts = [];
+    let vdacPts = [];
+    let compPts = [];
+
+    const n = history.length;
+    for (let i = 0; i < n; i++) {
+      const x = xStart + (i / (MAX_HISTORY - 1)) * width;
+      const pt = history[i];
+
+      const yVin = yTop + heightTop - (pt.vin / VREF) * heightTop;
+      const yVdac = yTop + heightTop - (pt.vdac / VREF) * heightTop;
+
+      vinPts.push(`${x.toFixed(1)},${yVin.toFixed(1)}`);
+
+      // Staircase step rendering for Vdac
+      if (i > 0) {
+        const prevPt = history[i - 1];
+        const yPrevVdac = yTop + heightTop - (prevPt.vdac / VREF) * heightTop;
+        vdacPts.push(`${x.toFixed(1)},${yPrevVdac.toFixed(1)}`);
+      }
+      vdacPts.push(`${x.toFixed(1)},${yVdac.toFixed(1)}`);
+
+      // Square wave rendering for Comparator UP/DN
+      const yC = pt.comp === 1 ? yCompTop : yCompBot;
+      if (i > 0) {
+        const prevC = history[i - 1].comp === 1 ? yCompTop : yCompBot;
+        compPts.push(`${x.toFixed(1)},${prevC}`);
+      }
+      compPts.push(`${x.toFixed(1)},${yC}`);
+    }
+
+    document.getElementById('vinPath').setAttribute('points', vinPts.join(' '));
+    document.getElementById('vdacPath').setAttribute('points', vdacPts.join(' '));
+    document.getElementById('compPath').setAttribute('points', compPts.join(' '));
+
+    const last = history[n - 1];
+    document.getElementById('vinHead').setAttribute('cy', (yTop + heightTop - (last.vin / VREF) * heightTop).toFixed(1));
+    document.getElementById('vdacHead').setAttribute('cy', (yTop + heightTop - (last.vdac / VREF) * heightTop).toFixed(1));
+  }
+
+  function setMode(newMode) {
+    mode = newMode;
+    ['btnManual', 'btnSine', 'btnFastSine', 'btnStep'].forEach(id => {
+      document.getElementById(id).classList.remove('active');
+    });
+    if (newMode === 'manual') document.getElementById('btnManual').classList.add('active');
+    if (newMode === 'sine') document.getElementById('btnSine').classList.add('active');
+    if (newMode === 'fast') document.getElementById('btnFastSine').classList.add('active');
+    if (newMode === 'step') document.getElementById('btnStep').classList.add('active');
+
+    document.getElementById('vinSlider').disabled = (newMode !== 'manual');
+    if (newMode === 'manual') {
+      manualVin = parseFloat(document.getElementById('vinSlider').value);
+    }
+  }
+
+  function onSliderChange(val) {
+    manualVin = parseFloat(val);
+    document.getElementById('vinDisplay').textContent = manualVin.toFixed(2) + ' V';
+    if (!isPlaying) {
+      currentVin = manualVin;
+      updateUI();
+    }
+  }
+
+  function togglePlay() {
+    isPlaying = !isPlaying;
+    const btn = document.getElementById('btnPlayPause');
+    if (isPlaying) {
+      btn.textContent = 'Pause';
+      startTimer();
+    } else {
+      btn.textContent = 'Resume';
+      clearInterval(timer);
+    }
+  }
+
+  function resetSim() {
+    counter = 0;
+    tick = 0;
+    currentVin = computeVin();
+    initHistory();
+    updateUI();
+  }
+
+  function startTimer() {
+    clearInterval(timer);
+    timer = setInterval(stepClock, 280);
+  }
+
+  initHistory();
+  updateUI();
+  startTimer();
+</script>
+</body>
+</html>

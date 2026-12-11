@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nyquist-Shannon Sampling &amp; Aliasing Demonstrator &mdash; Glasgow Clyde College &bull; HND Electronics</title>
+  <style>
+    :root {
+      --gcc-dark: #242021;
+      --gcc-cream: #f8f4ee;
+      --gcc-accent: #d97757;
+      --gcc-blue: #2b5b84;
+      --gcc-teal: #2a7b76;
+      --gcc-red: #b83b2b;
+      --bg-page: #f4f1ec;
+      --card-bg: #ffffff;
+      --border-color: #dcd6ce;
+      --text-main: #242021;
+      --text-muted: #5a5350;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.55;
+    }
+
+    /* Navigation Header */
+    .gcc-nav {
+      background-color: var(--gcc-dark);
+      color: var(--gcc-cream);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--gcc-accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+    .gcc-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--gcc-cream);
+    }
+    .gcc-brand-text { display: flex; flex-direction: column; }
+    .gcc-brand-title { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.5px; text-transform: uppercase; }
+    .gcc-brand-sub { font-size: 0.75rem; color: #c8c0b8; }
+    .gcc-links { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; margin: 0; padding: 0; }
+    .gcc-links a {
+      color: var(--gcc-cream);
+      text-decoration: none;
+      font-size: 0.83rem;
+      font-weight: 600;
+      padding: 0.42rem 0.68rem;
+      border-radius: 4px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .gcc-links a:hover, .gcc-links a.active { background-color: var(--gcc-cream); color: var(--gcc-dark); }
+    .gcc-links a.home-btn { background-color: var(--gcc-accent); color: #242021; }
+
+    /* Sub-header Banner */
+    .sim-header {
+      background-color: var(--gcc-dark);
+      color: var(--gcc-cream);
+      padding: 1.5rem;
+      text-align: center;
+      border-bottom: 1px solid #3a3436;
+    }
+    .sim-header h1 { margin: 0 0 0.35rem; font-size: 1.75rem; }
+    .sim-header p { margin: 0; color: #cfc7bf; font-size: 0.95rem; }
+
+    .container {
+      max-width: 1220px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+    }
+
+    /* Controls Bar */
+    .controls-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 1.25rem;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    .control-group { display: flex; flex-direction: column; gap: 0.45rem; }
+    .control-label { font-weight: 700; font-size: 0.88rem; display: flex; justify-content: space-between; }
+    .val-badge { font-family: monospace; color: var(--gcc-blue); font-size: 0.98rem; font-weight: 800; }
+    .val-badge.coral { color: var(--gcc-accent); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gcc-accent);
+      cursor: pointer;
+    }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    button {
+      border: 1px solid var(--gcc-dark);
+      background: var(--gcc-cream);
+      color: var(--gcc-dark);
+      font-weight: 600;
+      font-size: 0.82rem;
+      padding: 0.45rem 0.75rem;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover { background: #e8e0d5; }
+    button.primary { background: var(--gcc-accent); border-color: var(--gcc-accent); color: var(--gcc-dark); font-weight: 700; }
+    button.active-aaf { background: var(--gcc-teal); border-color: var(--gcc-teal); color: #fff; }
+
+    /* Telemetry Readout Cards */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .readout-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-top: 4px solid var(--gcc-blue);
+      border-radius: 8px;
+      padding: 1rem 1.15rem;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
+    }
+    .readout-card.coral { border-top-color: var(--gcc-accent); }
+    .readout-card.teal { border-top-color: var(--gcc-teal); }
+    .readout-card.red { border-top-color: var(--gcc-red); }
+    .readout-title { font-size: 0.76rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); }
+    .readout-value { font-family: "Courier New", Courier, monospace; font-size: 1.4rem; font-weight: 800; margin-top: 0.25rem; color: var(--gcc-dark); }
+    .readout-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem; }
+
+    /* Main Visual Panels */
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.6rem;
+      margin-bottom: 1rem;
+      gap: 0.5rem;
+    }
+    .panel-title { font-weight: 800; font-size: 1.05rem; color: var(--gcc-dark); }
+    .phase-pill {
+      font-family: monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      background: #e1f0e8;
+      border: 1px solid #2a7b76;
+      color: #1b5e3a;
+    }
+    .phase-pill.aliased {
+      background: #fde8e0;
+      border-color: #b83b2b;
+      color: #9c2b1c;
+    }
+
+    .svg-wrap { width: 100%; overflow-x: auto; text-align: center; }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1.5rem;
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .swatch { width: 18px; height: 4px; border-radius: 2px; display: inline-block; }
+    .swatch-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* Explanation Box */
+    .notes-box {
+      background: var(--gcc-cream);
+      border-left: 5px solid var(--gcc-blue);
+      border-radius: 6px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .notes-box h3 { margin-top: 0; color: var(--gcc-dark); }
+    .notes-box p { margin-bottom: 0.65rem; }
+    .notes-box code {
+      background: #eae2d6;
+      padding: 0.15rem 0.4rem;
+      border-radius: 3px;
+      font-weight: bold;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Header -->
+  <header class="gcc-nav">
+    <a href="index.html" class="gcc-brand">
+      <svg width="38" height="38" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <rect width="100" height="100" rx="12" fill="#242021"/>
+        <path d="M12 62 C 32 18, 72 18, 88 72 C 70 30, 36 30, 22 65 Z" fill="#f8f4ee"/>
+      </svg>
+      <div class="gcc-brand-text">
+        <span class="gcc-brand-title">Glasgow Clyde College</span>
+        <span class="gcc-brand-sub">HND Electronic Engineering &bull; ADC Suite</span>
+      </div>
+    </a>
+    <nav aria-label="ADC Simulations Navigation">
+      <ul class="gcc-links">
+        <li><a href="index.html" class="home-btn">Theory &amp; Index</a></li>
+        <li><a href="aliasing-demo.html" class="active">0. Aliasing</a></li>
+        <li><a href="flash-adc.html">1. Flash</a></li>
+        <li><a href="counter-adc.html">2. Staircase</a></li>
+        <li><a href="tracking-adc.html">3. Tracking</a></li>
+        <li><a href="sar-adc.html">4. SAR</a></li>
+        <li><a href="dual-slope-adc.html">5. Dual-Slope</a></li>
+        <li><a href="sigma-delta-adc.html">6. Sigma-Delta</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Title Banner -->
+  <div class="sim-header">
+    <h1>Nyquist-Shannon Sampling &amp; Aliasing Demonstrator</h1>
+    <p>Interactive Time-Domain Reconstruction &amp; Frequency-Domain Spectral Folding &bull; HND Electronic Engineering</p>
+  </div>
+
+  <div class="container">
+
+    <!-- Interactive Controls -->
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Analogue Input Frequency (f<sub>in</sub>):</span>
+          <span class="val-badge" id="finReadout">2.0 Hz</span>
+        </div>
+        <input type="range" id="finSlider" min="0.5" max="18.0" step="0.5" value="2.0" />
+        <div class="btn-row">
+          <button type="button" onclick="setScenario(2.0, 10.0)">Oversampled (2 Hz @ 10 Hz)</button>
+          <button type="button" onclick="setScenario(5.0, 10.0)">Nyquist Limit (5 Hz @ 10 Hz)</button>
+          <button type="button" onclick="setScenario(8.0, 10.0)">Aliased (8 Hz @ 10 Hz)</button>
+          <button type="button" onclick="setScenario(11.0, 10.0)">Folded (11 Hz @ 10 Hz)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>ADC Sampling Rate (f<sub>s</sub>):</span>
+          <span class="val-badge coral" id="fsReadout">10.0 Hz</span>
+        </div>
+        <input type="range" id="fsSlider" min="4.0" max="24.0" step="1.0" value="10.0" />
+        <div class="btn-row">
+          <button type="button" id="btnAaf" onclick="toggleAaf()">Anti-Aliasing LPF: OFF</button>
+          <button type="button" id="btnAnimate" onclick="toggleAnimate()">Animate Phase: OFF</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Telemetry Readout Cards -->
+    <div class="readout-grid">
+      <div class="readout-card">
+        <div class="readout-title">True Input Frequency (f<sub>in</sub>)</div>
+        <div class="readout-value" id="cardFin">2.0 Hz</div>
+        <div class="readout-sub" id="cardAafSub">LPF Cutoff f<sub>c</sub> = f<sub>N</sub> (Bypassed)</div>
+      </div>
+      <div class="readout-card coral">
+        <div class="readout-title">Sampling Rate (f<sub>s</sub>) &amp; Nyquist (f<sub>N</sub>)</div>
+        <div class="readout-value" id="cardFs">10.0 Hz (f<sub>N</sub> = 5.0 Hz)</div>
+        <div class="readout-sub" id="cardTs">Sample Period T<sub>s</sub> = 100.0 ms</div>
+      </div>
+      <div class="readout-card teal" id="cardAliasBox">
+        <div class="readout-title">Reconstructed Apparent Frequency</div>
+        <div class="readout-value" id="cardFalias">2.0 Hz</div>
+        <div class="readout-sub" id="cardStatusSub">Nyquist Criterion Satisfied (f<sub>s</sub> &gt; 2f<sub>in</sub>)</div>
+      </div>
+      <div class="readout-card">
+        <div class="readout-title">Samples Per Input Cycle</div>
+        <div class="readout-value" id="cardSpc">5.00 samples/cycle</div>
+        <div class="readout-sub">Minimum required: &gt; 2.00 samples/cycle</div>
+      </div>
+    </div>
+
+    <!-- Time-Domain Waveform Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">1. Time-Domain Sampling &amp; Reconstructed Waveform (1.0 Second Window)</span>
+        <span class="phase-pill" id="nyquistPill">VALID RECONSTRUCTION: fs &gt; 2&middot;fin</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="timeSvg" width="1080" height="300" viewBox="0 0 1080 300" style="max-width:100%; height:auto;"></svg>
+      </div>
+      <div class="legend-bar">
+        <div class="legend-item"><span class="swatch" style="background:#2b5b84;"></span><span>True Analogue Signal V<sub>in</sub>(t)</span></div>
+        <div class="legend-item"><span class="swatch-dot" style="background:#242021;"></span><span>ADC Sample Instants (n&middot;T<sub>s</sub>)</span></div>
+        <div class="legend-item"><span class="swatch" style="background:#d97757;"></span><span>Reconstructed Signal from Samples (f<sub>alias</sub>)</span></div>
+      </div>
+    </div>
+
+    <!-- Frequency-Domain Spectrum Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">2. Frequency-Domain Spectrum &amp; Nyquist Zone Folding (0 Hz to 24 Hz)</span>
+        <span class="phase-pill" id="specPill">Baseband Zone 1: [0 Hz &ndash; 5.0 Hz]</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="freqSvg" width="1080" height="250" viewBox="0 0 1080 250" style="max-width:100%; height:auto;"></svg>
+      </div>
+    </div>
+
+    <!-- HND Engineering Notes -->
+    <div class="notes-box">
+      <h3>HND Electronic Engineering &mdash; Sampling &amp; Aliasing Analysis</h3>
+      <p><strong>1. The Nyquist-Shannon Sampling Theorem:</strong> A continuous signal containing no frequency components at or above <code>f<sub>N</sub> = f<sub>s</sub> / 2</code> (the <strong>Nyquist frequency</strong>) is completely determined by its samples spaced <code>T<sub>s</sub> = 1 / f<sub>s</sub></code> seconds apart.</p>
+      <p><strong>2. Spectral Folding Formula:</strong> When an undersampled input frequency exceeds <code>f<sub>s</sub> / 2</code>, the ADC cannot distinguish it from a lower-frequency sinusoid that passes through the exact same sample points. The apparent aliased frequency inside the baseband <code>[0, f<sub>s</sub>/2]</code> is given by:<br/>
+      <code>f<sub>alias</sub> = | f<sub>in</sub> &minus; k &middot; f<sub>s</sub> |</code>, where <code>k = round(f<sub>in</sub> / f<sub>s</sub>)</code> is the nearest integer multiple of the sampling rate.</p>
+      <p><strong>3. Role of the Anti-Aliasing Low-Pass Filter:</strong> Toggle the <strong>Anti-Aliasing LPF</strong> above to simulate placing a 4th-order Butterworth low-pass filter (cutoff <code>f<sub>c</sub> = f<sub>s</sub> / 2</code>) ahead of the Sample-and-Hold circuit. Frequencies above <code>f<sub>N</sub></code> are attenuated before sampling, preventing false alias tones from corrupting the digital output.</p>
+    </div>
+
+  </div>
+
+  <footer>
+    Glasgow Clyde College &bull; HND Electronic Engineering &bull; Nyquist-Shannon Sampling &amp; Aliasing Demonstrator
+  </footer>
+
+  <script>
+    let fin = 2.0;
+    let fs = 10.0;
+    let aafEnabled = false;
+    let animatePhase = false;
+    let phaseOffset = 0;
+    let animFrame = null;
+
+    function computeAliasFreq(fInput, fSample) {
+      const k = Math.round(fInput / fSample);
+      return Math.abs(fInput - k * fSample);
+    }
+
+    // 4th-order Butterworth magnitude response |H(f)| with cutoff fc = fs / 2
+    function butterworthGain(fInput, fCutoff) {
+      if (!aafEnabled) return 1.0;
+      const ratio = fInput / fCutoff;
+      return 1.0 / Math.sqrt(1.0 + Math.pow(ratio, 8));
+    }
+
+    function setScenario(newFin, newFs) {
+      fin = newFin;
+      fs = newFs;
+      document.getElementById("finSlider").value = fin.toFixed(1);
+      document.getElementById("fsSlider").value = fs.toFixed(1);
+      updateAll();
+    }
+
+    function toggleAaf() {
+      aafEnabled = !aafEnabled;
+      const btn = document.getElementById("btnAaf");
+      btn.textContent = aafEnabled ? "Anti-Aliasing LPF: ON" : "Anti-Aliasing LPF: OFF";
+      btn.classList.toggle("active-aaf", aafEnabled);
+      updateAll();
+    }
+
+    function toggleAnimate() {
+      animatePhase = !animatePhase;
+      const btn = document.getElementById("btnAnimate");
+      btn.textContent = animatePhase ? "Animate Phase: ON" : "Animate Phase: OFF";
+      btn.classList.toggle("primary", animatePhase);
+      if (animatePhase) {
+        stepAnimation();
+      } else if (animFrame) {
+        cancelAnimationFrame(animFrame);
+      }
+    }
+
+    function stepAnimation() {
+      if (!animatePhase) return;
+      phaseOffset += 0.035;
+      updateAll();
+      animFrame = requestAnimationFrame(stepAnimation);
+    }
+
+    document.getElementById("finSlider").addEventListener("input", (e) => {
+      fin = parseFloat(e.target.value);
+      updateAll();
+    });
+
+    document.getElementById("fsSlider").addEventListener("input", (e) => {
+      fs = parseFloat(e.target.value);
+      updateAll();
+    });
+
+    function updateAll() {
+      const fNyq = fs / 2.0;
+      const fAlias = computeAliasFreq(fin, fs);
+      const isAliased = fin > fNyq;
+      const isExactNyquist = Math.abs(fin - fNyq) < 0.001;
+      const gain = butterworthGain(fin, fNyq);
+      const spc = fs / fin;
+
+      // Update slider badges
+      document.getElementById("finReadout").textContent = fin.toFixed(1) + " Hz";
+      document.getElementById("fsReadout").textContent = fs.toFixed(1) + " Hz";
+
+      // Update Telemetry Cards
+      document.getElementById("cardFin").textContent = fin.toFixed(1) + " Hz";
+      document.getElementById("cardAafSub").textContent = aafEnabled
+        ? `4th-Order LPF Active (Gain = ${(gain * 100).toFixed(0)}%)`
+        : `LPF Cutoff fc = ${fNyq.toFixed(1)} Hz (Bypassed)`;
+
+      document.getElementById("cardFs").textContent = `${fs.toFixed(1)} Hz (fN = ${fNyq.toFixed(1)} Hz)`;
+      document.getElementById("cardTs").textContent = `Sample Period Ts = ${(1000 / fs).toFixed(1)} ms`;
+
+      document.getElementById("cardFalias").textContent = `${fAlias.toFixed(1)} Hz`;
+      const aliasCard = document.getElementById("cardAliasBox");
+      const pill = document.getElementById("nyquistPill");
+
+      if (isAliased) {
+        aliasCard.className = "readout-card red";
+        document.getElementById("cardStatusSub").textContent = aafEnabled
+          ? `Aliasing Attenuated by LPF (${(gain * 100).toFixed(0)}% amp)`
+          : `ALIASED! Folded from ${fin.toFixed(1)} Hz to ${fAlias.toFixed(1)} Hz`;
+        pill.className = "phase-pill aliased";
+        pill.textContent = `ALIASING DETECTED: fin (${fin.toFixed(1)} Hz) > fN (${fNyq.toFixed(1)} Hz)`;
+      } else if (isExactNyquist) {
+        aliasCard.className = "readout-card coral";
+        document.getElementById("cardStatusSub").textContent = "Critical Nyquist Boundary (fin = fs / 2)";
+        pill.className = "phase-pill aliased";
+        pill.textContent = `CRITICAL NYQUIST BOUNDARY: fin = fs / 2 (${fNyq.toFixed(1)} Hz)`;
+      } else {
+        aliasCard.className = "readout-card teal";
+        document.getElementById("cardStatusSub").textContent = "Nyquist Criterion Satisfied (fs > 2·fin)";
+        pill.className = "phase-pill";
+        pill.textContent = `VALID RECONSTRUCTION: fs (${fs.toFixed(1)} Hz) > 2·fin (${(2 * fin).toFixed(1)} Hz)`;
+      }
+
+      document.getElementById("cardSpc").textContent = `${spc.toFixed(2)} samples/cycle`;
+      document.getElementById("specPill").textContent = `Baseband Zone 1: [0.0 Hz – ${fNyq.toFixed(1)} Hz]`;
+
+      renderTimeDomain(fNyq, fAlias, gain, isAliased);
+      renderFrequencyDomain(fNyq, fAlias, gain, isAliased);
+    }
+
+    function renderTimeDomain(fNyq, fAlias, gain, isAliased) {
+      const svg = document.getElementById("timeSvg");
+      const leftPad = 75;
+      const rightPad = 35;
+      const topPad = 25;
+      const botPad = 265;
+      const plotW = 1080 - leftPad - rightPad; // 970px for 1.0 second
+      const midY = (topPad + botPad) / 2; // 145
+      const ampPx = 102;
+
+      let out = "";
+
+      // Grid lines
+      out += `<line x1="${leftPad}" y1="${topPad}" x2="${leftPad + plotW}" y2="${topPad}" stroke="#e2dcd4"/>`;
+      out += `<line x1="${leftPad}" y1="${midY}" x2="${leftPad + plotW}" y2="${midY}" stroke="#bfb7ae" stroke-width="1.5"/>`;
+      out += `<line x1="${leftPad}" y1="${botPad}" x2="${leftPad + plotW}" y2="${botPad}" stroke="#e2dcd4"/>`;
+
+      out += `<text x="${leftPad - 10}" y="${topPad + 4}" text-anchor="end" font-family="monospace" font-size="11" fill="#5a5350">+1.0V</text>`;
+      out += `<text x="${leftPad - 10}" y="${midY + 4}" text-anchor="end" font-family="monospace" font-size="11" fill="#5a5350">0.0V</text>`;
+      out += `<text x="${leftPad - 10}" y="${botPad + 4}" text-anchor="end" font-family="monospace" font-size="11" fill="#5a5350">&minus;1.0V</text>`;
+
+      // Time axis ticks (0.0s to 1.0s)
+      for (let t = 0; t <= 10; t++) {
+        const x = leftPad + (t / 10) * plotW;
+        out += `<line x1="${x}" y1="${topPad}" x2="${x}" y2="${botPad}" stroke="#f0ece6"/>`;
+        out += `<text x="${x}" y="${botPad + 18}" text-anchor="middle" font-family="monospace" font-size="11" fill="#5a5350">${(t / 10).toFixed(1)}s</text>`;
+      }
+
+      // 1. True Continuous Input Signal (Blue, 500 segments)
+      let truePts = [];
+      const steps = 500;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = leftPad + t * plotW;
+        const y = midY - Math.sin(2 * Math.PI * fin * t + phaseOffset) * ampPx;
+        truePts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      }
+      out += `<polyline points="${truePts.join(" ")}" fill="none" stroke="#2b5b84" stroke-width="2.2" stroke-opacity="${aafEnabled && isAliased ? "0.35" : "0.95"}"/>`;
+
+      // 2. Reconstructed Signal (Coral) - exact sinusoid passing through the sampled values
+      // Determine whether phase flips when folding: k = round(fin / fs); if fin < k*fs, sign inverts!
+      const k = Math.round(fin / fs);
+      const signedDiff = fin - k * fs;
+      const signFlip = signedDiff < 0 ? -1 : 1;
+
+      let reconPts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = leftPad + t * plotW;
+        const val = gain * signFlip * Math.sin(2 * Math.PI * fAlias * t + signFlip * phaseOffset);
+        const y = midY - val * ampPx;
+        reconPts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      }
+      out += `<polyline points="${reconPts.join(" ")}" fill="none" stroke="#d97757" stroke-width="2.8" ${isAliased ? 'stroke-dasharray="7,4"' : ""}/>`;
+
+      // 3. Discrete Sample Instants at t = n / fs
+      const numSamples = Math.floor(fs) + 1;
+      for (let n = 0; n < numSamples; n++) {
+        const t = n / fs;
+        if (t > 1.0001) break;
+        const x = leftPad + t * plotW;
+        const sampleVal = gain * Math.sin(2 * Math.PI * fin * t + phaseOffset);
+        const y = midY - sampleVal * ampPx;
+
+        // Vertical stem line
+        out += `<line x1="${x.toFixed(1)}" y1="${midY}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#242021" stroke-width="1.2" stroke-dasharray="2,2"/>`;
+        // Sample dot
+        out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#242021" stroke="#f8f4ee" stroke-width="1.5"/>`;
+      }
+
+      svg.innerHTML = out;
+    }
+
+    function renderFrequencyDomain(fNyq, fAlias, gain, isAliased) {
+      const svg = document.getElementById("freqSvg");
+      const leftPad = 75;
+      const rightPad = 35;
+      const topPad = 32;
+      const botPad = 205;
+      const plotW = 1080 - leftPad - rightPad; // 970px
+      const maxFreq = 24.0;
+
+      const freqToX = (f) => leftPad + (Math.min(maxFreq, Math.max(0, f)) / maxFreq) * plotW;
+      const xNyq = freqToX(fNyq);
+      const xFs = freqToX(fs);
+
+      let out = "";
+
+      // Shade Baseband Nyquist Zone [0, fNyq]
+      out += `<rect x="${leftPad}" y="${topPad}" width="${xNyq - leftPad}" height="${botPad - topPad}" fill="#2a7b76" fill-opacity="0.09"/>`;
+      out += `<text x="${(leftPad + xNyq) / 2}" y="${topPad + 16}" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#2a7b76">BASEBAND (0 to fN)</text>`;
+
+      // Shade Folded Alias Zone [fNyq, fs]
+      if (xFs > xNyq) {
+        out += `<rect x="${xNyq}" y="${topPad}" width="${xFs - xNyq}" height="${botPad - topPad}" fill="#d97757" fill-opacity="0.08"/>`;
+        out += `<text x="${(xNyq + xFs) / 2}" y="${topPad + 16}" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#9c3818">ALIAS ZONE (fN to fs)</text>`;
+      }
+
+      // Optional Anti-Aliasing Low-Pass Filter Response Curve
+      if (aafEnabled) {
+        let lpfPts = [];
+        for (let f = 0; f <= maxFreq; f += 0.25) {
+          const g = butterworthGain(f, fNyq);
+          const x = freqToX(f);
+          const y = botPad - g * (botPad - topPad - 25);
+          lpfPts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+        }
+        out += `<polyline points="${lpfPts.join(" ")}" fill="none" stroke="#2a7b76" stroke-width="2" stroke-dasharray="5,3"/>`;
+        out += `<text x="${xNyq + 8}" y="${topPad + 34}" font-family="monospace" font-size="10" font-weight="bold" fill="#2a7b76">LPF Response |H(f)|</text>`;
+      }
+
+      // Axes
+      out += `<line x1="${leftPad}" y1="${botPad}" x2="${leftPad + plotW}" y2="${botPad}" stroke="#242021" stroke-width="2"/>`;
+      out += `<line x1="${leftPad}" y1="${topPad}" x2="${leftPad}" y2="${botPad}" stroke="#242021" stroke-width="2"/>`;
+      out += `<text x="${leftPad - 10}" y="${topPad + 28}" text-anchor="end" font-family="monospace" font-size="10" fill="#5a5350">1.0</text>`;
+      out += `<text x="${leftPad - 10}" y="${botPad}" text-anchor="end" font-family="monospace" font-size="10" fill="#5a5350">0.0</text>`;
+
+      // Frequency axis ticks (0 to 24 Hz)
+      for (let f = 0; f <= maxFreq; f += 2) {
+        const x = freqToX(f);
+        out += `<line x1="${x}" y1="${botPad}" x2="${x}" y2="${botPad + 5}" stroke="#242021"/>`;
+        out += `<text x="${x}" y="${botPad + 19}" text-anchor="middle" font-family="monospace" font-size="11" fill="#5a5350">${f}Hz</text>`;
+      }
+
+      // Vertical Marker for Nyquist Frequency (fN = fs / 2)
+      out += `<line x1="${xNyq}" y1="${topPad}" x2="${xNyq}" y2="${botPad}" stroke="#2a7b76" stroke-width="2" stroke-dasharray="5,4"/>`;
+      out += `<text x="${xNyq}" y="${topPad - 8}" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#2a7b76">fN = ${fNyq.toFixed(1)} Hz</text>`;
+
+      // Vertical Marker for Sampling Frequency (fs)
+      if (fs <= maxFreq) {
+        out += `<line x1="${xFs}" y1="${topPad}" x2="${xFs}" y2="${botPad}" stroke="#242021" stroke-width="1.5" stroke-dasharray="3,3"/>`;
+        out += `<text x="${xFs}" y="${topPad - 8}" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#242021">fs = ${fs.toFixed(1)} Hz</text>`;
+      }
+
+      const barMaxH = botPad - topPad - 25;
+      const xFin = freqToX(fin);
+      const yFinTop = botPad - barMaxH;
+
+      // True Input Spectral Impulse (Blue)
+      out += `<line x1="${xFin}" y1="${botPad}" x2="${xFin}" y2="${yFinTop}" stroke="#2b5b84" stroke-width="4"/>`;
+      out += `<circle cx="${xFin}" cy="${yFinTop}" r="5" fill="#2b5b84"/>`;
+      out += `<text x="${xFin}" y="${yFinTop - 9}" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#2b5b84">fin (${fin.toFixed(1)} Hz)</text>`;
+
+      // If Aliased, draw folded spectral image (Coral) + curved folding arrow
+      if (isAliased) {
+        const xAlias = freqToX(fAlias);
+        const yAliasTop = botPad - gain * barMaxH;
+
+        out += `<line x1="${xAlias}" y1="${botPad}" x2="${xAlias}" y2="${yAliasTop}" stroke="#d97757" stroke-width="4"/>`;
+        out += `<circle cx="${xAlias}" cy="${yAliasTop}" r="5" fill="#d97757"/>`;
+        out += `<text x="${xAlias}" y="${yAliasTop - 9}" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#b83b2b">f_alias (${fAlias.toFixed(1)} Hz)</text>`;
+
+        // Curved arc showing spectral folding across fN
+        const ctrlX = (xFin + xAlias) / 2;
+        const ctrlY = Math.min(yFinTop, yAliasTop) - 24;
+        out += `<path d="M ${xFin} ${yFinTop + 8} Q ${ctrlX} ${ctrlY}, ${xAlias} ${yAliasTop + 8}" fill="none" stroke="#b83b2b" stroke-width="1.8" stroke-dasharray="4,3"/>`;
+      }
+
+      svg.innerHTML = out;
+    }
+
+    // Boot demonstrator
+    updateAll();
+  </script>
+</body>
+</html>

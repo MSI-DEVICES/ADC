@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analogue-to-Digital Conversion (ADC) &mdash; HND Electronic Engineering | Glasgow Clyde College</title>
+  <style>
+    :root {
+      --gcc-dark: #242021;
+      --gcc-cream: #f8f4ee;
+      --gcc-accent: #d97757;
+      --gcc-blue: #2b5b84;
+      --gcc-teal: #2a7b76;
+      --bg-page: #f4f1ec;
+      --card-bg: #ffffff;
+      --border-color: #dcd6ce;
+      --text-main: #242021;
+      --text-muted: #5a5350;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.65;
+    }
+
+    /* Hero Banner */
+    .hero {
+      background-color: var(--gcc-dark);
+      color: var(--gcc-cream);
+      padding: 3rem 1.5rem;
+      text-align: center;
+    }
+    .hero h1 {
+      margin: 0 0 0.5rem;
+      font-size: 2.2rem;
+      letter-spacing: -0.5px;
+    }
+    .hero p {
+      max-width: 780px;
+      margin: 0 auto 1.25rem;
+      color: #d6cfc7;
+      font-size: 1.05rem;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+    .hero-btn {
+      display: inline-block;
+      padding: 0.65rem 1.15rem;
+      border-radius: 5px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      text-decoration: none;
+      transition: 0.2s;
+    }
+    .hero-btn.primary {
+      background-color: var(--gcc-accent);
+      color: var(--gcc-dark);
+    }
+    .hero-btn.primary:hover {
+      background-color: #e88d70;
+    }
+    .hero-btn.secondary {
+      background-color: transparent;
+      color: var(--gcc-cream);
+      border: 1.5px solid var(--gcc-cream);
+    }
+    .hero-btn.secondary:hover {
+      background-color: var(--gcc-cream);
+      color: var(--gcc-dark);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1140px;
+      margin: 2rem auto;
+      padding: 0 1.25rem;
+    }
+
+    section {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    h2 {
+      margin-top: 0;
+      color: var(--gcc-dark);
+      border-bottom: 2px solid var(--gcc-accent);
+      padding-bottom: 0.4rem;
+      font-size: 1.5rem;
+    }
+    h3 {
+      color: var(--gcc-blue);
+      margin-top: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    /* Inline text links */
+    .inline-sim-link {
+      color: var(--gcc-blue);
+      font-weight: 700;
+      text-decoration: underline;
+      text-decoration-color: var(--gcc-accent);
+      text-underline-offset: 3px;
+    }
+    .inline-sim-link:hover {
+      color: #9c3818;
+    }
+
+    /* Formula Boxes */
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin: 1.25rem 0;
+    }
+    .formula-card {
+      background: var(--gcc-cream);
+      border-left: 4px solid var(--gcc-blue);
+      padding: 1rem;
+      border-radius: 4px;
+    }
+    .formula-card.teal {
+      border-left-color: var(--gcc-teal);
+    }
+    .formula-card.coral {
+      border-left-color: var(--gcc-accent);
+    }
+    .formula-card strong {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .formula-math {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 1.12rem;
+      font-weight: bold;
+      margin: 0.4rem 0;
+      color: var(--gcc-dark);
+    }
+
+    /* SVG Diagram Wrapper */
+    .diagram-box {
+      background: #fafafa;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 1.25rem;
+      margin: 1.5rem 0;
+      text-align: center;
+      overflow-x: auto;
+    }
+    .diagram-caption {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 0.65rem;
+      font-style: italic;
+    }
+
+    /* Architecture Cards */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.5rem;
+      margin-top: 1.5rem;
+    }
+    .arch-card {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #fff;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .arch-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+    }
+    .arch-card h3 {
+      margin-top: 0.25rem;
+    }
+    .arch-card ul {
+      padding-left: 1.2rem;
+      margin: 0.5rem 0;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+      margin-bottom: 0.4rem;
+      width: fit-content;
+    }
+    .badge-existing {
+      background: #e1f0e8;
+      color: #1b5e3a;
+    }
+    .badge-new {
+      background: #fde8e0;
+      color: #9c3818;
+    }
+    .badge-tool {
+      background: #e3edf5;
+      color: #1f496e;
+    }
+
+    .btn-sim {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: 0.65rem 1rem;
+      background-color: var(--gcc-dark);
+      color: var(--gcc-cream);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border-radius: 5px;
+      text-align: center;
+      transition: background 0.2s, color 0.2s;
+    }
+    .btn-sim:hover {
+      background-color: var(--gcc-accent);
+      color: var(--gcc-dark);
+    }
+
+    /* Comparison Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      font-size: 0.92rem;
+    }
+    th, td {
+      border: 1px solid var(--border-color);
+      padding: 0.75rem;
+      text-align: left;
+    }
+    th {
+      background-color: var(--gcc-dark);
+      color: var(--gcc-cream);
+    }
+    tr:nth-child(even) {
+      background-color: #faf8f5;
+    }
+
+    /* Worked Tutorial Problems Accordion */
+    .tutorial-item {
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      margin-bottom: 1rem;
+      background: #faf8f5;
+      overflow: hidden;
+    }
+    .tutorial-q {
+      padding: 1rem 1.25rem;
+      font-weight: 700;
+      color: var(--gcc-dark);
+      background: var(--gcc-cream);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .tutorial-tag {
+      font-size: 0.72rem;
+      font-family: monospace;
+      text-transform: uppercase;
+      background: var(--gcc-dark);
+      color: var(--gcc-cream);
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .tutorial-body {
+      padding: 1rem 1.25rem;
+    }
+    details summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--gcc-blue);
+      padding: 0.45rem 0.75rem;
+      background: #eef3f7;
+      border-radius: 4px;
+      width: fit-content;
+      user-select: none;
+    }
+    details summary:hover {
+      background: #dfe9f1;
+    }
+    .solution-box {
+      margin-top: 0.85rem;
+      padding: 1rem 1.25rem;
+      background: #ffffff;
+      border-left: 4px solid var(--gcc-teal);
+      border-radius: 4px;
+      font-size: 0.94rem;
+    }
+    .solution-box code {
+      background: #f4f1ec;
+      padding: 0.15rem 0.4rem;
+      border-radius: 3px;
+      font-weight: bold;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+<!-- UNIVERSAL HND ELECTRONICS NAVIGATION HEADER -->
+<!-- Add this block immediately after the opening <body> tag in each ADC HTML file -->
+<style>
+  .gcc-nav {
+    background-color: #242021;
+    color: #f8f4ee;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 3px solid #d97757;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+  }
+  .gcc-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: #f8f4ee;
+  }
+  .gcc-brand-text {
+    display: flex;
+    flex-direction: column;
+  }
+  .gcc-brand-title {
+    font-weight: 800;
+    font-size: 1.05rem;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .gcc-brand-sub {
+    font-size: 0.75rem;
+    color: #c8c0b8;
+  }
+  .gcc-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .gcc-links a {
+    color: #f8f4ee;
+    text-decoration: none;
+    font-size: 0.83rem;
+    font-weight: 600;
+    padding: 0.42rem 0.68rem;
+    border-radius: 4px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .gcc-links a:hover,
+  .gcc-links a.active {
+    background-color: #f8f4ee;
+    color: #242021;
+  }
+  .gcc-links a.home-btn {
+    background-color: #d97757;
+    color: #242021;
+  }
+  .gcc-links a.home-btn:hover,
+  .gcc-links a.home-btn.active {
+    background-color: #f8f4ee;
+    color: #242021;
+    outline: 2px solid #d97757;
+  }
+</style>
+
+<header class="gcc-nav">
+  <a href="index.html" class="gcc-brand">
+    <svg width="38" height="38" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+      <rect width="100" height="100" rx="12" fill="#242021"/>
+      <path d="M12 62 C 32 18, 72 18, 88 72 C 70 30, 36 30, 22 65 Z" fill="#f8f4ee"/>
+    </svg>
+    <div class="gcc-brand-text">
+      <span class="gcc-brand-title">Glasgow Clyde College</span>
+      <span class="gcc-brand-sub">HND Electronic Engineering &bull; ADC Suite</span>
+    </div>
+  </a>
+  <nav aria-label="ADC Simulations Navigation">
+    <ul class="gcc-links" id="gccNavLinks">
+      <li><a href="index.html" class="home-btn">Theory &amp; Index</a></li>
+      <li><a href="aliasing-demo.html">0. Aliasing</a></li>
+      <li><a href="flash-adc.html">1. Flash</a></li>
+      <li><a href="counter-adc.html">2. Staircase</a></li>
+      <li><a href="tracking-adc.html">3. Tracking</a></li>
+      <li><a href="sar-adc.html">4. SAR</a></li>
+      <li><a href="dual-slope-adc.html">5. Dual-Slope</a></li>
+      <li><a href="sigma-delta-adc.html">6. Sigma-Delta</a></li>
+      <li><a href="quiz-and-selector.html">Quiz &amp; Selector</a></li>
+    </ul>
+  </nav>
+</header>
+
+<script>
+  (function () {
+    const path = window.location.pathname.split("/").pop() || "index.html";
+    const links = document.querySelectorAll("#gccNavLinks a");
+    links.forEach((link) => {
+      link.classList.remove("active");
+      const href = link.getAttribute("href");
+      if (href === path) {
+        link.classList.add("active");
+      }
+    });
+  })();
+</script>
+
+  <!-- Hero Section -->
+  <div class="hero">
+    <h1>Analogue-to-Digital Conversion (ADC)</h1>
+    <p>Comprehensive HND lecture notes, ANSI/IEEE signal chain schematics, static &amp; dynamic error analysis, worked tutorial problems, and interactive circuit simulations.</p>
+    <div class="hero-actions">
+      <a href="aliasing-demo.html" class="hero-btn primary">Explore Nyquist &amp; Aliasing &rarr;</a>
+      <a href="quiz-and-selector.html" class="hero-btn secondary">Take HND Quiz &amp; Architecture Selector &rarr;</a>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- Section 1: Signal Acquisition Chain -->
+    <section>
+      <h2>1. The Mixed-Signal Acquisition Chain</h2>
+      <p>Real-world physical quantities (temperature, pressure, audio, strain) are continuous in both time and amplitude. To process these signals using a microcontroller or DSP, an Analogue-to-Digital Converter (ADC) subsystem performs four sequential operations: <strong>Anti-Alias Filtering</strong>, <strong>Sampling</strong>, <strong>Quantisation</strong>, and <strong>Encoding</strong>.</p>
+
+      <!-- Vector ANSI/IEEE Signal Chain Diagram -->
+      <div class="diagram-box">
+        <svg width="920" height="210" viewBox="0 0 920 210" style="max-width:100%; height:auto;" role="img" aria-label="ANSI/IEEE Mixed-Signal Acquisition Block Diagram">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#242021"/>
+            </marker>
+          </defs>
+
+          <!-- Input Signal -->
+          <text x="15" y="72" font-family="monospace" font-size="13" font-weight="bold" fill="#242021">Analogue</text>
+          <text x="15" y="90" font-family="monospace" font-size="13" font-weight="bold" fill="#242021">Vin(t)</text>
+          <path d="M 18 122 Q 33 95, 48 122 T 78 122" stroke="#2b5b84" stroke-width="2.5" fill="none"/>
+          <line x1="85" y1="85" x2="125" y2="85" stroke="#242021" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- Block 1: Anti-Aliasing Low-Pass Filter -->
+          <rect x="130" y="42" width="150" height="86" rx="6" fill="#f8f4ee" stroke="#242021" stroke-width="2"/>
+          <text x="205" y="70" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="#242021">Anti-Aliasing</text>
+          <text x="205" y="88" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="#242021">Low-Pass Filter</text>
+          <text x="205" y="110" text-anchor="middle" font-family="monospace" font-size="11" fill="#5a5350">fc &lt; fs / 2</text>
+          <line x1="280" y1="85" x2="320" y2="85" stroke="#242021" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- Block 2: Sample & Hold (ANSI Switch + Capacitor) -->
+          <rect x="325" y="42" width="180" height="86" rx="6" fill="#f8f4ee" stroke="#242021" stroke-width="2"/>
+          <text x="415" y="64" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="#242021">Sample &amp; Hold (S&amp;H)</text>
+          <!-- Switch symbol -->
+          <line x1="345" y1="96" x2="380" y2="96" stroke="#242021" stroke-width="2"/>
+          <circle cx="382" cy="96" r="3" fill="#242021"/>
+          <line x1="382" y1="96" x2="412" y2="80" stroke="#d97757" stroke-width="2.5"/>
+          <circle cx="415" cy="96" r="3" fill="#242021"/>
+          <line x1="415" y1="96" x2="485" y2="96" stroke="#242021" stroke-width="2"/>
+          <!-- Holding Capacitor CH -->
+          <line x1="445" y1="96" x2="445" y2="108" stroke="#242021" stroke-width="2"/>
+          <line x1="435" y1="108" x2="455" y2="108" stroke="#242021" stroke-width="2.5"/>
+          <line x1="435" y1="114" x2="455" y2="114" stroke="#242021" stroke-width="2.5"/>
+          <line x1="445" y1="114" x2="445" y2="122" stroke="#242021" stroke-width="2"/>
+          <!-- Ground symbol -->
+          <line x1="438" y1="122" x2="452" y2="122" stroke="#242021" stroke-width="1.8"/>
+          <line x1="441" y1="125" x2="449" y2="125" stroke="#242021" stroke-width="1.5"/>
+          <text x="468" y="114" font-family="monospace" font-size="11" font-weight="bold" fill="#242021">CH</text>
+
+          <!-- Sampling Clock Input -->
+          <line x1="397" y1="168" x2="397" y2="132" stroke="#d97757" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="397" y="185" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#d97757">Sampling Clock (fs)</text>
+
+          <line x1="505" y1="85" x2="545" y2="85" stroke="#242021" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- Block 3: Quantiser & Encoder -->
+          <rect x="550" y="42" width="190" height="86" rx="6" fill="#f8f4ee" stroke="#242021" stroke-width="2"/>
+          <text x="645" y="72" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="#242021">Quantiser &amp;</text>
+          <text x="645" y="90" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="#242021">Binary Encoder</text>
+          <text x="645" y="111" text-anchor="middle" font-family="monospace" font-size="11" fill="#2b5b84">2^N Discrete Levels</text>
+
+          <!-- Vref Input -->
+          <line x1="645" y1="168" x2="645" y2="132" stroke="#2b5b84" stroke-width="2" marker-end="url(#arrow)"/>
+          <text x="645" y="185" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#2b5b84">Reference (Vref)</text>
+
+          <!-- Output Bus -->
+          <line x1="740" y1="85" x2="800" y2="85" stroke="#242021" stroke-width="3" marker-end="url(#arrow)"/>
+          <line x1="762" y1="93" x2="774" y2="77" stroke="#242021" stroke-width="2"/>
+          <text x="768" y="68" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#242021">N</text>
+
+          <text x="812" y="78" font-family="monospace" font-size="13" font-weight="bold" fill="#242021">Digital</text>
+          <text x="812" y="96" font-family="monospace" font-size="13" font-weight="bold" fill="#242021">D[N-1:0]</text>
+        </svg>
+        <div class="diagram-caption">Figure 1: Complete Analogue-to-Digital Signal Conditioning and Conversion Block Diagram (ANSI/IEEE Std 315 conventions).</div>
+      </div>
+
+      <h3>Key Design Principles</h3>
+      <ul>
+        <li><strong>Nyquist-Shannon Sampling Theorem:</strong> To reconstruct a band-limited analogue signal without spectral distortion, the sampling frequency (<em>f<sub>s</sub></em>) must be strictly greater than twice the highest frequency component (<em>f<sub>max</sub></em>) present in the signal: <code>f<sub>s</sub> &gt; 2 &middot; f<sub>max</sub></code>. Test this interactively in the <a href="aliasing-demo.html" class="inline-sim-link">Nyquist &amp; Aliasing Demonstrator</a>.</li>
+        <li><strong>Aliasing &amp; Anti-Alias Filtering:</strong> If input components exceed the Nyquist frequency (<code>f<sub>N</sub> = f<sub>s</sub> / 2</code>), they fold back into the baseband as false low-frequency signals (<code>f<sub>alias</sub> = |f<sub>in</sub> &minus; k&middot;f<sub>s</sub>|</code>). An analogue low-pass <strong>Anti-Aliasing Filter</strong> placed ahead of the sampler attenuates out-of-band frequencies prior to digitisation.</li>
+        <li><strong>Sample-and-Hold (S&amp;H):</strong> As demonstrated in the <a href="sar-adc.html" class="inline-sim-link">4-Bit SAR ADC Simulation</a>, an analogue switch closes briefly to charge holding capacitor <em>C<sub>H</sub></em> to <em>V<sub>in</sub></em> and then opens to freeze the voltage during conversion, preventing aperture jitter error on changing waveforms.</li>
+      </ul>
+    </section>
+
+    <!-- Section 2: Ideal Quantisation & Transfer Function -->
+    <section>
+      <h2>2. Ideal Resolution, Quantisation &amp; SNR</h2>
+      <p>An <em>N</em>-bit ADC partitions its full-scale reference voltage span (<em>V<sub>ref</sub></em>) into <code>2<sup>N</sup></code> discrete binary codes. Mapping an infinite-precision continuous voltage onto a finite set of steps introduces an unavoidable rounding uncertainty called <strong>quantisation error (<em>e<sub>q</sub></em>)</strong>.</p>
+
+      <div class="formula-grid">
+        <div class="formula-card">
+          <strong>Number of Discrete States</strong>
+          <div class="formula-math">Levels = 2<sup>N</sup></div>
+          <div>For an 8-bit ADC, 2<sup>8</sup> = 256 states (codes 0 to 255).</div>
+        </div>
+        <div class="formula-card">
+          <strong>Step Size / Resolution (1 LSB)</strong>
+          <div class="formula-math">Q = V<sub>LSB</sub> = V<sub>ref</sub> / 2<sup>N</sup></div>
+          <div>Minimum voltage change required to increment the LSB.</div>
+        </div>
+        <div class="formula-card">
+          <strong>Max Quantisation Error</strong>
+          <div class="formula-math">e<sub>q(max)</sub> = &plusmn; &frac12; LSB</div>
+          <div>Bounded within &plusmn;Q/2 for a mid-tread quantiser characteristic.</div>
+        </div>
+        <div class="formula-card">
+          <strong>Ideal Signal-to-Noise Ratio</strong>
+          <div class="formula-math">SNR<sub>dB</sub> = 6.02N + 1.76</div>
+          <div>Theoretical peak SNR for a full-scale sinusoidal input.</div>
+        </div>
+      </div>
+
+      <!-- Vector Transfer Function & Quantisation Error Diagram -->
+      <div class="diagram-box">
+        <svg width="860" height="280" viewBox="0 0 860 280" style="max-width:100%; height:auto;" role="img" aria-label="3-Bit ADC Mid-Tread Transfer Characteristic and Quantisation Error">
+          <!-- Left Plot: Staircase Transfer Characteristic -->
+          <text x="200" y="22" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#242021">3-Bit Mid-Tread Transfer Characteristic</text>
+          <line x1="70" y1="230" x2="370" y2="230" stroke="#242021" stroke-width="2"/>
+          <line x1="70" y1="230" x2="70" y2="40" stroke="#242021" stroke-width="2"/>
+          <text x="220" y="265" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#242021">Analogue Input Voltage (Vin / Vref)</text>
+          <text x="22" y="135" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#242021" transform="rotate(-90 22 135)">Digital Output Code</text>
+
+          <g font-family="monospace" font-size="11" fill="#242021" text-anchor="end">
+            <text x="63" y="233">000</text>
+            <text x="63" y="208">001</text>
+            <text x="63" y="183">010</text>
+            <text x="63" y="158">011</text>
+            <text x="63" y="133">100</text>
+            <text x="63" y="108">101</text>
+            <text x="63" y="83">110</text>
+            <text x="63" y="58">111</text>
+          </g>
+
+          <line x1="70" y1="230" x2="350" y2="55" stroke="#2b5b84" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+          <polyline points="
+            70,230 90,230
+            90,205 130,205
+            130,180 170,180
+            170,155 210,155
+            210,130 250,130
+            250,105 290,105
+            290,80 330,80
+            330,55 365,55"
+            fill="none" stroke="#d97757" stroke-width="2.5"/>
+
+          <!-- Right Plot: Quantisation Error Sawtooth -->
+          <text x="640" y="22" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#242021">Quantisation Error (eq = Vquant &minus; Vin)</text>
+          <line x1="470" y1="140" x2="820" y2="140" stroke="#242021" stroke-width="2"/>
+          <line x1="470" y1="210" x2="470" y2="70" stroke="#242021" stroke-width="2"/>
+          <line x1="470" y1="95" x2="810" y2="95" stroke="#2b5b84" stroke-width="1" stroke-dasharray="4,4"/>
+          <line x1="470" y1="185" x2="810" y2="185" stroke="#2b5b84" stroke-width="1" stroke-dasharray="4,4"/>
+
+          <text x="462" y="99" text-anchor="end" font-family="monospace" font-size="11" fill="#2b5b84">+&frac12; LSB</text>
+          <text x="462" y="144" text-anchor="end" font-family="monospace" font-size="11" fill="#242021">0</text>
+          <text x="462" y="189" text-anchor="end" font-family="monospace" font-size="11" fill="#2b5b84">&minus;&frac12; LSB</text>
+          <text x="645" y="235" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#242021">Analogue Input Voltage Sweep (Vin)</text>
+
+          <polyline points="
+            470,140 492,185
+            492,95 536,185
+            536,95 580,185
+            580,95 624,185
+            624,95 668,185
+            668,95 712,185
+            712,95 756,185
+            756,95 800,185"
+            fill="none" stroke="#2a7b76" stroke-width="2.2"/>
+        </svg>
+        <div class="diagram-caption">Figure 2: Mid-tread 3-bit ADC staircase transfer function (left) and resulting &plusmn;&frac12; LSB sawtooth quantisation error (right).</div>
+      </div>
+    </section>
+
+    <!-- Section 3: Real-World Static & Dynamic ADC Errors -->
+    <section>
+      <h2>3. Real-World Static &amp; Dynamic ADC Errors</h2>
+      <p>Practical integrated-circuit ADCs deviate from the ideal transfer curve due to component mismatches, comparator offsets, and thermal noise. HND datasheets specify these imperfections using <strong>Static Linearity Parameters</strong> (Offset, Gain, DNL, INL) and <strong>Dynamic AC Parameters</strong> (SINAD, ENOB).</p>
+
+      <!-- Vector Static Errors Diagram (Offset, Gain, DNL, INL & Missing Code) -->
+      <div class="diagram-box">
+        <svg width="920" height="305" viewBox="0 0 920 305" style="max-width:100%; height:auto;" role="img" aria-label="ADC Static Errors: Offset, Gain, DNL, INL, and Missing Code">
+          <!-- Panel A: Offset & Gain Error -->
+          <text x="215" y="22" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#242021">(a) Offset Error &amp; Gain (Full-Scale) Error</text>
+          <line x1="65" y1="245" x2="385" y2="245" stroke="#242021" stroke-width="2"/>
+          <line x1="65" y1="245" x2="65" y2="45" stroke="#242021" stroke-width="2"/>
+          <text x="225" y="280" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#242021">Analogue Input Voltage (Vin)</text>
+          <text x="22" y="145" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#242021" transform="rotate(-90 22 145)">Digital Code</text>
+
+          <!-- Ideal Slope (Dashed Blue) -->
+          <line x1="65" y1="245" x2="355" y2="65" stroke="#2b5b84" stroke-width="2" stroke-dasharray="6,4"/>
+          <text x="195" y="135" font-family="sans-serif" font-size="11" font-weight="bold" fill="#2b5b84" transform="rotate(-31 195 135)">Ideal Characteristic</text>
+
+          <!-- Offset Error Curve (Shifted Right, Teal) -->
+          <line x1="105" y1="245" x2="380" y2="75" stroke="#2a7b76" stroke-width="2.5"/>
+          <line x1="65" y1="255" x2="105" y2="255" stroke="#2a7b76" stroke-width="2"/>
+          <text x="85" y="268" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#2a7b76">+Offset</text>
+
+          <!-- Gain Error Curve (Tilted Slope, Coral) -->
+          <line x1="65" y1="245" x2="355" y2="115" stroke="#d97757" stroke-width="2.5"/>
+          <line x1="362" y1="65" x2="362" y2="115" stroke="#d97757" stroke-width="2"/>
+          <line x1="357" y1="65" x2="367" y2="65" stroke="#d97757" stroke-width="2"/>
+          <line x1="357" y1="115" x2="367" y2="115" stroke="#d97757" stroke-width="2"/>
+          <text x="370" y="94" font-family="monospace" font-size="10" font-weight="bold" fill="#d97757">Gain Err</text>
+
+          <!-- Legend A -->
+          <rect x="78" y="46" width="165" height="54" rx="4" fill="#ffffff" stroke="#dcd6ce"/>
+          <line x1="86" y1="60" x2="106" y2="60" stroke="#2b5b84" stroke-width="2" stroke-dasharray="4,3"/>
+          <text x="112" y="64" font-family="sans-serif" font-size="10" fill="#242021">Ideal Transfer Line</text>
+          <line x1="86" y1="76" x2="106" y2="76" stroke="#2a7b76" stroke-width="2.5"/>
+          <text x="112" y="80" font-family="sans-serif" font-size="10" fill="#242021">Offset Shift (Zero Err)</text>
+          <line x1="86" y1="92" x2="106" y2="92" stroke="#d97757" stroke-width="2.5"/>
+          <text x="112" y="96" font-family="sans-serif" font-size="10" fill="#242021">Gain Error (Slope Err)</text>
+
+          <!-- Panel B: DNL, INL & Missing Code -->
+          <text x="675" y="22" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="bold" fill="#242021">(b) Non-Linearity (DNL, INL) &amp; Missing Code</text>
+          <line x1="495" y1="245" x2="880" y2="245" stroke="#242021" stroke-width="2"/>
+          <line x1="495" y1="245" x2="495" y2="45" stroke="#242021" stroke-width="2"/>
+          <text x="685" y="280" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#242021">Analogue Input Voltage (Vin)</text>
+
+          <g font-family="monospace" font-size="10" fill="#242021" text-anchor="end">
+            <text x="488" y="248">000</text>
+            <text x="488" y="213">001</text>
+            <text x="488" y="178">010</text>
+            <text x="488" y="143">011</text>
+            <text x="488" y="108">100</text>
+            <text x="488" y="73">101</text>
+          </g>
+
+          <line x1="495" y1="245" x2="845" y2="70" stroke="#2b5b84" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+          <polyline points="
+            495,245 545,245
+            545,210 625,210
+            625,175 705,175
+            705,105 755,105
+            755,70 825,70"
+            fill="none" stroke="#d97757" stroke-width="2.8"/>
+
+          <line x1="545" y1="220" x2="625" y2="220" stroke="#2a7b76" stroke-width="2"/>
+          <text x="585" y="233" text-anchor="middle" font-family="monospace" font-size="9.5" font-weight="bold" fill="#2a7b76">Wide Step (+DNL)</text>
+
+          <circle cx="705" cy="140" r="14" fill="none" stroke="#b83b2b" stroke-width="2" stroke-dasharray="3,2"/>
+          <text x="726" y="143" font-family="monospace" font-size="10" font-weight="bold" fill="#b83b2b">Missing Code (011)</text>
+          <text x="726" y="155" font-family="sans-serif" font-size="9.5" fill="#5a5350">DNL = &minus;1 LSB</text>
+
+          <line x1="705" y1="140" x2="705" y2="175" stroke="#2b5b84" stroke-width="2"/>
+          <text x="665" y="125" text-anchor="end" font-family="monospace" font-size="10" font-weight="bold" fill="#2b5b84">INL Deviation</text>
+        </svg>
+        <div class="diagram-caption">Figure 3: (a) Static Offset and Gain Errors shifting/tilting the transfer function; (b) Differential Non-Linearity (DNL), Integral Non-Linearity (INL), and a Missing Code where DNL = &minus;1 LSB.</div>
+      </div>
+
+      <div class="formula-grid">
+        <div class="formula-card teal">
+          <strong>Differential Non-Linearity (DNL)</strong>
+          <div class="formula-math">DNL<sub>k</sub> = (W<sub>k</sub> &minus; Q) / Q</div>
+          <div>Deviation of actual code width <em>W<sub>k</sub></em> from ideal 1 LSB (<em>Q</em>). If <code>DNL &le; &minus;1 LSB</code>, the code is skipped (<strong>missing code</strong>).</div>
+        </div>
+        <div class="formula-card">
+          <strong>Integral Non-Linearity (INL)</strong>
+          <div class="formula-math">INL<sub>k</sub> = &Sigma; DNL<sub>i</sub></div>
+          <div>Maximum cumulative deviation (in LSBs) of actual code transitions from the ideal straight line.</div>
+        </div>
+        <div class="formula-card coral">
+          <strong>Effective Number of Bits (ENOB)</strong>
+          <div class="formula-math">ENOB = (SINAD &minus; 1.76) / 6.02</div>
+          <div>Effective resolution after accounting for harmonic distortion (THD) and thermal/quantisation noise (SINAD in dB).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: ADC Architectures & Interactive Circuit Simulations -->
+    <section>
+      <h2>4. ADC Architectures &amp; Interactive Circuit Simulations</h2>
+      <p>Selecting an ADC requires balancing <strong>conversion speed (sampling rate)</strong>, <strong>bit resolution</strong>, <strong>circuit complexity</strong>, and <strong>noise rejection</strong>. Explore each topology and interactive tool below:</p>
+
+      <div class="arch-grid">
+
+        <!-- 0. Nyquist & Aliasing Demonstrator -->
+        <div class="arch-card">
+          <div>
+            <span class="badge badge-new">Interactive Demonstrator</span>
+            <h3>0. Nyquist Sampling &amp; Aliasing</h3>
+            <p>Visualizes the Nyquist-Shannon sampling criterion (<code>f<sub>s</sub> &gt; 2f<sub>max</sub></code>), spectral folding into the baseband when undersampled, and how an analogue <strong>Anti-Aliasing Low-Pass Filter</strong> prevents false frequencies.</p>
+            <ul>
+              <li><strong>Key Equation:</strong> <code>f<sub>alias</sub> = |f<sub>in</sub> &minus; k&middot;f<sub>s</sub>|</code></li>
+              <li><strong>Interactive Controls:</strong> Sweep <em>f<sub>in</sub></em>, <em>f<sub>s</sub></em>, and toggle 4th-order LPF</li>
+            </ul>
+          </div>
+          <a href="aliasing-demo.html" class="btn-sim">Launch Aliasing Demonstrator &rarr;</a>
+        </div>
+
+        <!-- 1. Flash ADC -->
+        <div class="arch-card">
+          <div>
+            <span class="badge badge-existing">Interactive Simulation</span>
+            <h3>1. Flash (Parallel Comparator) ADC</h3>
+            <p>Uses a precision resistor divider ladder and <code>2<sup>N</sup> &minus; 1</code> high-speed comparators to compare <em>V<sub>in</sub></em> against every reference tap simultaneously in a <strong>single clock cycle</strong>. A priority encoder converts the resulting thermometer code directly into binary.</p>
+            <ul>
+              <li><strong>Conversion Time:</strong> 1 clock cycle (fastest architecture)</li>
+              <li><strong>Limitation:</strong> Comparator count doubles for every added bit</li>
+            </ul>
+          </div>
+          <a href="flash-adc.html" class="btn-sim">Launch 3-Bit Flash Simulation &rarr;</a>
+        </div>
+
+        <!-- 2. Counter / Staircase-Ramp ADC -->
+        <div class="arch-card">
+          <div>
+            <span class="badge badge-new">Interactive Simulation</span>
+            <h3>2. Counter (Staircase-Ramp) ADC</h3>
+            <p>Resets an <em>N</em>-bit binary up-counter to zero at the start of every sample and increments a feedback DAC step-by-step until <em>V<sub>dac</sub> &ge; V<sub>in</sub></em>. Demonstrates why simple digital-ramp converters suffer from variable, input-dependent conversion times.</p>
+            <ul>
+              <li><strong>Conversion Time:</strong> Variable, up to <code>2<sup>N</sup></code> clocks</li>
+              <li><strong>Key Concept:</strong> Establishes baseline motivation for Tracking &amp; SAR ADCs</li>
+            </ul>
+          </div>
+          <a href="counter-adc.html" class="btn-sim">Launch Staircase-Ramp Simulation &rarr;</a>
+        </div>
+
+        <!-- 3. Tracking / Servo ADC -->
+        <div class="arch-card">
+          <div>
+            <span class="badge badge-existing">Interactive Simulation</span>
+            <h3>3. Tracking (Servo) ADC</h3>
+            <p>Replaces the unidirectional counter with an <strong>Up/Down Counter</strong> so the feedback DAC continuously follows <em>V<sub>in</sub></em> without resetting to zero. Exhibits characteristic &plusmn;1 LSB dither on steady DC inputs and slew-rate limiting on rapid steps.</p>
+            <ul>
+              <li><strong>Conversion Time:</strong> 1 clock cycle per LSB change</li>
+              <li><strong>Applications:</strong> Rotary encoders, slow sensor tracking</li>
+            </ul>
+          </div>
+          <a href="tracking-adc.html" class="btn-sim">Launch 4-Bit Tracking Simulation &rarr;</a>
+        </div>
+
+        <!-- 4. Successive Approximation (SAR) ADC -->
+        <div class="arch-card">
+          <div>
+            <span class="badge badge-existing">Interactive Simulation</span>
+            <h3>4. Successive Approximation (SAR) ADC</h3>
+            <p>Executes a deterministic <strong>binary search</strong> from MSB to LSB using a Sample &amp; Hold, comparator, SAR control register, and R-2R DAC. Every conversion finishes in a fixed, predictable <em>N</em> clock cycles regardless of input amplitude.</p>
+            <ul>
+              <li><strong>Conversion Time:</strong> Fixed <code>N</code> clock cycles</li>
+              <li><strong>Applications:</strong> Microcontroller ADCs, general data acquisition</li>
+            </ul>
+          </div>
+          <a href="sar-adc.html" class="btn-sim">Launch 4-Bit SAR Simulation &rarr;</a>
+        </div>
+
+        <!-- 5. Dual-Slope Integrating ADC -->
+        <div class="arch-card">
+          <div>
+            <span class="badge badge-existing">Interactive Simulation</span>
+            <h3>5. Dual-Slope (Integrating) ADC</h3>
+            <p>Integrates <em>V<sub>in</sub></em> for a fixed count <em>N<sub>1</sub></em> (<em>T<sub>1</sub></em>) and de-integrates with <em>&minus;V<sub>ref</sub></em> for a measured count <em>N<sub>2</sub></em> (<em>T<sub>2</sub></em>). Component tolerances (<em>R</em>, <em>C</em>) and clock drift cancel out mathematically, while integrating over 20 ms rejects 50 Hz mains hum.</p>
+            <ul>
+              <li><strong>Conversion Time:</strong> <code>N<sub>1</sub> + N<sub>2</sub></code> clocks (tens of milliseconds)</li>
+              <li><strong>Applications:</strong> Digital multimeters (DMMs), precision scales</li>
+            </ul>
+          </div>
+          <a href="dual-slope-adc.html" class="btn-sim">Launch Dual-Slope Simulation &rarr;</a>
+        </div>
+
+        <!-- 6. Sigma-Delta ADC -->
+        <div class="arch-card">
+          <div>
+            <span class="badge badge-new">Interactive Simulation</span>
+            <h3>6. Sigma-Delta (&Sigma;&Delta;) Oversampling ADC</h3>
+            <p>Combines <strong>oversampling</strong> (<code>f<sub>s</sub> &gg; 2f<sub>max</sub></code>), a 1-bit integrator/comparator modulator producing a pulse-density bitstream, and <strong>quantisation noise shaping</strong> followed by a digital decimation filter to achieve 16- to 24-bit precision.</p>
+            <ul>
+              <li><strong>Conversion Time:</strong> Oversampled decimation latency</li>
+              <li><strong>Applications:</strong> High-resolution audio, bridge &amp; seismic sensors</li>
+            </ul>
+          </div>
+          <a href="sigma-delta-adc.html" class="btn-sim">Launch Sigma-Delta Simulation &rarr;</a>
+        </div>
+
+        <!-- 7. HND Self-Assessment Quiz & Selector -->
+        <div class="arch-card">
+          <div>
+            <span class="badge badge-tool">Assessment &amp; Design Tool</span>
+            <h3>7. HND Quiz &amp; ADC Architecture Selector</h3>
+            <p>Input target engineering constraints (sampling rate, resolution, noise environment, power budget) to get an instant architecture recommendation, then test your understanding with a 10-question SQA HND self-assessment quiz.</p>
+            <ul>
+              <li><strong>Interactive Tool:</strong> Spec-driven ADC topology recommender</li>
+              <li><strong>Self-Check:</strong> 10 graded MCQs with worked explanations</li>
+            </ul>
+          </div>
+          <a href="quiz-and-selector.html" class="btn-sim">Open Quiz &amp; Selector &rarr;</a>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Section 5: Engineering Selection Matrix -->
+    <section>
+      <h2>5. Engineering Selection Matrix</h2>
+      <p>Reference this comparative summary when justifying ADC architecture selection in HND laboratory reports and system design assignments (or use the interactive <a href="quiz-and-selector.html" class="inline-sim-link">ADC Architecture Selector</a>):</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Architecture</th>
+            <th>Conversion Time</th>
+            <th>Typical Resolution</th>
+            <th>Hardware Complexity</th>
+            <th>Primary Engineering Strengths</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><a href="flash-adc.html" class="inline-sim-link">Flash (Parallel)</a></strong></td>
+            <td>1 clock cycle</td>
+            <td>4 &ndash; 8 bits</td>
+            <td>Very High (2<sup>N</sup> &minus; 1 comparators)</td>
+            <td>Ultra-high speed (digital oscilloscopes, radar, RF)</td>
+          </tr>
+          <tr>
+            <td><strong><a href="counter-adc.html" class="inline-sim-link">Counter (Ramp)</a></strong></td>
+            <td>Up to 2<sup>N</sup> clocks</td>
+            <td>8 &ndash; 12 bits</td>
+            <td>Low (1 comparator + counter + DAC)</td>
+            <td>Minimal hardware cost for slow/static DC signals</td>
+          </tr>
+          <tr>
+            <td><strong><a href="tracking-adc.html" class="inline-sim-link">Tracking (Servo)</a></strong></td>
+            <td>1 clock / LSB</td>
+            <td>8 &ndash; 12 bits</td>
+            <td>Low-Medium (Up/Down counter)</td>
+            <td>No reset latency when following continuous signals</td>
+          </tr>
+          <tr>
+            <td><strong><a href="sar-adc.html" class="inline-sim-link">SAR</a></strong></td>
+            <td>N clock cycles</td>
+            <td>8 &ndash; 18 bits</td>
+            <td>Medium (SAR logic + R-2R/Cap DAC)</td>
+            <td>Optimal balance of speed, low power, and accuracy</td>
+          </tr>
+          <tr>
+            <td><strong><a href="dual-slope-adc.html" class="inline-sim-link">Dual-Slope</a></strong></td>
+            <td>N<sub>1</sub> + N<sub>2</sub> clocks</td>
+            <td>12 &ndash; 20+ bits</td>
+            <td>Medium (Op-amp integrator + logic)</td>
+            <td>50/60 Hz mains rejection; immune to R, C, and clock drift</td>
+          </tr>
+          <tr>
+            <td><strong><a href="sigma-delta-adc.html" class="inline-sim-link">Sigma-Delta (&Sigma;&Delta;)</a></strong></td>
+            <td>Oversampled (K &middot; f<sub>s</sub>)</td>
+            <td>16 &ndash; 24 bits</td>
+            <td>High digital (Decimation DSP filter)</td>
+            <td>Ultra-high resolution; relaxed anti-alias filter specs</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 6: Worked HND Tutorial Problems -->
+    <section>
+      <h2>6. Worked HND Tutorial Problems</h2>
+      <p>Attempt each problem independently before expanding the worked engineering solution. These questions reflect standard SQA HND Electronic Engineering assessment formats.</p>
+
+      <!-- Problem 1 -->
+      <div class="tutorial-item">
+        <div class="tutorial-q">
+          <span>Problem 1: Resolution, Binary Output Code &amp; Quantisation Error</span>
+          <span class="tutorial-tag">Quantisation</span>
+        </div>
+        <div class="tutorial-body">
+          <p>An 8-bit unipolar ADC operates with a reference voltage <code>V<sub>ref</sub> = 5.00 V</code> and applies floor truncation (steps increment every 1 LSB). If an analogue sensor applies <code>V<sub>in</sub> = 3.18 V</code>, calculate: (a) the step size (1 LSB), (b) the decimal and 8-bit binary output code, and (c) the resulting quantisation voltage error.</p>
+          <details>
+            <summary>Show Worked Solution</summary>
+            <div class="solution-box">
+              <p><strong>(a) Step Size (1 LSB):</strong><br/>
+              <code>Q = V<sub>ref</sub> / 2<sup>N</sup> = 5.00 V / 2<sup>8</sup> = 5.00 / 256 = 19.53125 mV</code></p>
+              <p><strong>(b) Decimal &amp; Binary Output Code:</strong><br/>
+              <code>Code<sub>dec</sub> = &lfloor;3.18 V / 0.01953125 V&rfloor; = &lfloor;162.816&rfloor; = 162</code><br/>
+              Converting 162 to 8-bit binary (128 + 32 + 2): <code>1010 0010<sub>2</sub></code></p>
+              <p><strong>(c) Quantisation Voltage Error:</strong><br/>
+              Reconstructed quantised voltage: <code>V<sub>quant</sub> = 162 &times; 19.53125 mV = 3.1641 V</code><br/>
+              Error: <code>e<sub>q</sub> = V<sub>quant</sub> &minus; V<sub>in</sub> = 3.1641 V &minus; 3.1800 V = &minus;15.9 mV</code> (or <code>&minus;0.816 LSB</code>).</p>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- Problem 2 -->
+      <div class="tutorial-item">
+        <div class="tutorial-q">
+          <span>Problem 2: Conversion Speed &mdash; Counter (Ramp) vs. SAR Architecture</span>
+          <span class="tutorial-tag">Timing &amp; Latency</span>
+        </div>
+        <div class="tutorial-body">
+          <p>A 12-bit ADC is driven by a <code>2.0 MHz</code> system clock. Compare the <strong>worst-case conversion time</strong> and <strong>maximum sampling rate</strong> if the converter is implemented as: (a) a Counter (Staircase-Ramp) ADC, and (b) a Successive Approximation (SAR) ADC.</p>
+          <details>
+            <summary>Show Worked Solution</summary>
+            <div class="solution-box">
+              <p><strong>Clock Period:</strong> <code>T<sub>clk</sub> = 1 / f<sub>clk</sub> = 1 / (2.0 &times; 10<sup>6</sup> Hz) = 0.5 &mu;s</code></p>
+              <p><strong>(a) 12-Bit Counter (Staircase-Ramp) ADC:</strong><br/>
+              Worst-case full-scale input requires <code>2<sup>12</sup> = 4,096</code> clock cycles.<br/>
+              <code>T<sub>conv(max)</sub> = 4,096 &times; 0.5 &mu;s = 2,048 &mu;s = 2.048 ms</code><br/>
+              <code>f<sub>s(min)</sub> = 1 / 2.048 ms &approx; 488.3 Samples/s</code> (see <a href="counter-adc.html" class="inline-sim-link">Staircase-Ramp Simulation</a>).</p>
+              <p><strong>(b) 12-Bit SAR ADC:</strong><br/>
+              Requires a fixed <code>N = 12</code> clock cycles (plus 1 S&amp;H acquisition cycle &approx; 12&ndash;13 cycles). Using 12 conversion cycles:<br/>
+              <code>T<sub>conv</sub> = 12 &times; 0.5 &mu;s = 6.0 &mu;s</code><br/>
+              <code>f<sub>s(max)</sub> = 1 / 6.0 &mu;s &approx; 166.7 kSamples/s</code> &mdash; over <strong>340&times; faster</strong> than the Counter ADC!</p>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- Problem 3 -->
+      <div class="tutorial-item">
+        <div class="tutorial-q">
+          <span>Problem 3: Dual-Slope ADC Mains Hum Rejection &amp; De-Integration Count</span>
+          <span class="tutorial-tag">Dual-Slope DMM</span>
+        </div>
+        <div class="tutorial-body">
+          <p>A precision Dual-Slope ADC used in a UK benchtop digital multimeter must reject <code>50 Hz</code> mains interference. (a) Select the minimum fixed integration period <code>T<sub>1</sub></code> to achieve normal-mode rejection of 50 Hz noise. (b) If the clock frequency is <code>200 kHz</code> and <code>V<sub>ref</sub> = 5.00 V</code>, calculate the fixed count <code>N<sub>1</sub></code> and the measured de-integration count <code>N<sub>2</sub></code> for an input <code>V<sub>in</sub> = 3.45 V</code>.</p>
+          <details>
+            <summary>Show Worked Solution</summary>
+            <div class="solution-box">
+              <p><strong>(a) Minimum Integration Period (T<sub>1</sub>):</strong><br/>
+              To integrate over exactly one complete cycle of 50 Hz mains hum (so positive and negative half-cycles average to zero):<br/>
+              <code>T<sub>1</sub> = 1 / f<sub>mains</sub> = 1 / 50 Hz = 20 ms</code>.</p>
+              <p><strong>(b) Fixed Count N<sub>1</sub> &amp; Measured Count N<sub>2</sub>:</strong><br/>
+              <code>N<sub>1</sub> = T<sub>1</sub> &times; f<sub>clk</sub> = (20 &times; 10<sup>&minus;3</sup> s) &times; (200 &times; 10<sup>3</sup> Hz) = 4,000 counts</code><br/>
+              Using the Dual-Slope ratio (independent of <em>R</em> and <em>C</em>):<br/>
+              <code>N<sub>2</sub> = N<sub>1</sub> &times; (V<sub>in</sub> / V<sub>ref</sub>) = 4,000 &times; (3.45 V / 5.00 V) = 2,760 counts</code> (see <a href="dual-slope-adc.html" class="inline-sim-link">Dual-Slope Simulation</a>).</p>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <!-- Problem 4 -->
+      <div class="tutorial-item">
+        <div class="tutorial-q">
+          <span>Problem 4: Dynamic Performance &mdash; SINAD &amp; Effective Number of Bits (ENOB)</span>
+          <span class="tutorial-tag">Dynamic Specs</span>
+        </div>
+        <div class="tutorial-body">
+          <p>A 12-bit data-acquisition ADC is tested with a full-scale pure sine wave and exhibits a measured Signal-to-Noise-and-Distortion ratio (<code>SINAD</code>) of <code>66.8 dB</code>. Calculate: (a) the theoretical ideal SNR of a 12-bit converter, and (b) the Effective Number of Bits (<code>ENOB</code>).</p>
+          <details>
+            <summary>Show Worked Solution</summary>
+            <div class="solution-box">
+              <p><strong>(a) Theoretical Ideal SNR:</strong><br/>
+              <code>SNR<sub>ideal</sub> = 6.02(12) + 1.76 = 72.24 + 1.76 = 74.00 dB</code></p>
+              <p><strong>(b) Effective Number of Bits (ENOB):</strong><br/>
+              <code>ENOB = (SINAD &minus; 1.76) / 6.02 = (66.8 &minus; 1.76) / 6.02 = 65.04 / 6.02 = 10.80 bits</code><br/>
+              Thermal noise and harmonic distortion reduce the real-world dynamic resolution by <code>1.20 bits</code> below its 12-bit nominal rating.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <footer>
+    Glasgow Clyde College &bull; HND Electronic Engineering &bull; Analogue-to-Digital Conversion Interactive Teaching Suite
+  </footer>
+
+</body>
+</html>

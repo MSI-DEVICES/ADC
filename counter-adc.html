@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4-Bit Counter (Staircase-Ramp) ADC Simulation &mdash; Glasgow Clyde College &bull; HND Electronics</title>
+  <style>
+    :root {
+      --gcc-dark: #242021;
+      --gcc-cream: #f8f4ee;
+      --gcc-accent: #d97757;
+      --gcc-blue: #2b5b84;
+      --gcc-green: #2a7b56;
+      --bg-page: #f4f1ec;
+      --card-bg: #ffffff;
+      --border-color: #dcd6ce;
+      --text-main: #242021;
+      --text-muted: #5a5350;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.55;
+    }
+
+    /* Navigation Header */
+    .gcc-nav {
+      background-color: var(--gcc-dark);
+      color: var(--gcc-cream);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid var(--gcc-accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+    .gcc-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--gcc-cream);
+    }
+    .gcc-brand-text { display: flex; flex-direction: column; }
+    .gcc-brand-title { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.5px; text-transform: uppercase; }
+    .gcc-brand-sub { font-size: 0.75rem; color: #c8c0b8; }
+    .gcc-links { display: flex; flex-wrap: wrap; gap: 0.45rem; list-style: none; margin: 0; padding: 0; }
+    .gcc-links a {
+      color: var(--gcc-cream);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.45rem 0.75rem;
+      border-radius: 4px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .gcc-links a:hover, .gcc-links a.active { background-color: var(--gcc-cream); color: var(--gcc-dark); }
+    .gcc-links a.home-btn { background-color: var(--gcc-accent); color: var(--gcc-dark); }
+
+    /* Sub-header Banner */
+    .sim-header {
+      background-color: var(--gcc-dark);
+      color: var(--gcc-cream);
+      padding: 1.5rem;
+      text-align: center;
+      border-bottom: 1px solid #3a3436;
+    }
+    .sim-header h1 { margin: 0 0 0.35rem; font-size: 1.75rem; }
+    .sim-header p { margin: 0; color: #cfc7bf; font-size: 0.95rem; }
+
+    .container {
+      max-width: 1220px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem;
+    }
+
+    /* Controls Bar */
+    .controls-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    .control-group { display: flex; flex-direction: column; gap: 0.45rem; }
+    .control-label { font-weight: 700; font-size: 0.88rem; display: flex; justify-content: space-between; }
+    .val-badge { font-family: monospace; color: var(--gcc-blue); font-size: 0.95rem; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gcc-accent);
+      cursor: pointer;
+    }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    button {
+      border: 1px solid var(--gcc-dark);
+      background: var(--gcc-cream);
+      color: var(--gcc-dark);
+      font-weight: 600;
+      font-size: 0.82rem;
+      padding: 0.45rem 0.75rem;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover { background: #e8e0d5; }
+    button.primary { background: var(--gcc-accent); border-color: var(--gcc-accent); color: var(--gcc-dark); font-weight: 700; }
+    button.primary:hover { background: #e6896b; }
+    button.dark { background: var(--gcc-dark); color: var(--gcc-cream); }
+    button.dark:hover { background: #3b3537; }
+    button.active-speed { background: var(--gcc-blue); border-color: var(--gcc-blue); color: #fff; }
+
+    /* Telemetry Readout Cards */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .readout-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-top: 4px solid var(--gcc-blue);
+      border-radius: 8px;
+      padding: 1rem 1.15rem;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
+    }
+    .readout-card.coral { border-top-color: var(--gcc-accent); }
+    .readout-card.green { border-top-color: var(--gcc-green); }
+    .readout-title { font-size: 0.78rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); }
+    .readout-value { font-family: "Courier New", Courier, monospace; font-size: 1.45rem; font-weight: 800; margin-top: 0.25rem; color: var(--gcc-dark); }
+    .readout-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem; }
+
+    /* Main Visual Panels */
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.6rem;
+      margin-bottom: 1rem;
+    }
+    .panel-title { font-weight: 800; font-size: 1.05rem; color: var(--gcc-dark); }
+    .phase-pill {
+      font-family: monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: var(--gcc-cream);
+      border: 1px solid var(--gcc-dark);
+    }
+
+    .svg-wrap { width: 100%; overflow-x: auto; text-align: center; }
+
+    /* Explanation Box */
+    .notes-box {
+      background: var(--gcc-cream);
+      border-left: 5px solid var(--gcc-accent);
+      border-radius: 6px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .notes-box h3 { margin-top: 0; color: var(--gcc-dark); }
+    .notes-box p { margin-bottom: 0.6rem; }
+    .notes-box code {
+      background: #eae2d6;
+      padding: 0.15rem 0.4rem;
+      border-radius: 3px;
+      font-weight: bold;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Header -->
+  <header class="gcc-nav">
+    <a href="index.html" class="gcc-brand">
+      <svg width="38" height="38" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <rect width="100" height="100" rx="12" fill="#242021"/>
+        <path d="M12 62 C 32 18, 72 18, 88 72 C 70 30, 36 30, 22 65 Z" fill="#f8f4ee"/>
+      </svg>
+      <div class="gcc-brand-text">
+        <span class="gcc-brand-title">Glasgow Clyde College</span>
+        <span class="gcc-brand-sub">HND Electronic Engineering &bull; ADC Suite</span>
+      </div>
+    </a>
+    <nav aria-label="ADC Simulations Navigation">
+      <ul class="gcc-links">
+        <li><a href="index.html" class="home-btn">Theory &amp; Index</a></li>
+        <li><a href="flash-adc.html">1. Flash</a></li>
+        <li><a href="counter-adc.html" class="active">2. Staircase</a></li>
+        <li><a href="tracking-adc.html">3. Tracking</a></li>
+        <li><a href="sar-adc.html">4. SAR</a></li>
+        <li><a href="dual-slope-adc.html">5. Dual-Slope</a></li>
+        <li><a href="sigma-delta-adc.html">6. Sigma-Delta</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Title Banner -->
+  <div class="sim-header">
+    <h1>4-Bit Counter (Staircase-Ramp) ADC Simulation</h1>
+    <p>ANSI / IEEE 315 Schematic &amp; Variable Conversion-Time Waveform &bull; V<sub>ref</sub> = 8.00 V (1 LSB = 0.50 V)</p>
+  </div>
+
+  <div class="container">
+
+    <!-- Interactive Controls -->
+    <div class="controls-panel">
+      <div class="control-group">
+        <div class="control-label">
+          <span>Analogue Input (V<sub>in</sub>):</span>
+          <span class="val-badge" id="vinReadout">4.80 V</span>
+        </div>
+        <input type="range" id="vinSlider" min="0" max="7.5" step="0.05" value="4.80" />
+        <div class="btn-row">
+          <button type="button" onclick="setPreset(1.50)">Preset: 1.50 V</button>
+          <button type="button" onclick="setPreset(4.80)">Preset: 4.80 V</button>
+          <button type="button" onclick="setPreset(7.20)">Preset: 7.20 V</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span>Simulation Execution:</span></div>
+        <div class="btn-row">
+          <button type="button" class="primary" id="btnStart" onclick="startNewConversion()">Start Conversion</button>
+          <button type="button" onclick="stepClock()">Step 1 Clock</button>
+          <button type="button" class="dark" id="btnPause" onclick="togglePause()">Pause</button>
+          <button type="button" onclick="resetSim()">Restart</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span>Clock Speed:</span></div>
+        <div class="btn-row">
+          <button type="button" id="spd05" onclick="setSpeed(0.5)">0.5x</button>
+          <button type="button" id="spd10" class="active-speed" onclick="setSpeed(1.0)">1.0x</button>
+          <button type="button" id="spd20" onclick="setSpeed(2.0)">2.0x</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Readout Cards -->
+    <div class="readout-grid">
+      <div class="readout-card">
+        <div class="readout-title">Analogue Input (V<sub>in</sub>)</div>
+        <div class="readout-value" id="cardVin">4.80 V</div>
+        <div class="readout-sub">Held on S&amp;H Capacitor C<sub>H</sub></div>
+      </div>
+      <div class="readout-card coral">
+        <div class="readout-title">Feedback DAC (V<sub>dac</sub>)</div>
+        <div class="readout-value" id="cardVdac">0.00 V</div>
+        <div class="readout-sub" id="cardCompState">Comparator: HIGH (V<sub>in</sub> &gt; V<sub>dac</sub>)</div>
+      </div>
+      <div class="readout-card">
+        <div class="readout-title">Clock Cycles Elapsed (N)</div>
+        <div class="readout-value" id="cardCycles">0 / 16</div>
+        <div class="readout-sub" id="cardLatency">T<sub>conv</sub> = N &middot; T<sub>clk</sub></div>
+      </div>
+      <div class="readout-card green">
+        <div class="readout-title">Latched 4-Bit Output</div>
+        <div class="readout-value" id="cardLatch">---- (--)</div>
+        <div class="readout-sub" id="cardError">Quantised V<sub>out</sub>: --</div>
+      </div>
+    </div>
+
+    <!-- ANSI / IEEE 315 Schematic Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">ANSI / IEEE 315 Circuit Schematic &mdash; Live Node States</span>
+        <span class="phase-pill" id="phaseBadge">PHASE: COUNTING UP (+1 LSB / CLK)</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="schematicSvg" width="1060" height="390" viewBox="0 0 1060 390" style="max-width:100%; height:auto;">
+          <defs>
+            <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 1 L10 5 L0 9 z" fill="#242021"/>
+            </marker>
+            <marker id="arrCoral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 1 L10 5 L0 9 z" fill="#d97757"/>
+            </marker>
+            <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 1 L10 5 L0 9 z" fill="#2b5b84"/>
+            </marker>
+          </defs>
+
+          <!-- 1. SAMPLE & HOLD BLOCK -->
+          <rect x="20" y="35" width="185" height="105" rx="6" fill="#f8f4ee" stroke="#242021" stroke-width="2"/>
+          <text x="112" y="56" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold">SAMPLE &amp; HOLD</text>
+          <text x="32" y="84" font-family="monospace" font-size="12" font-weight="bold" fill="#2b5b84">Vin</text>
+          <line x1="60" y1="80" x2="88" y2="80" stroke="#2b5b84" stroke-width="2.5"/>
+          <circle cx="90" cy="80" r="3" fill="#242021"/>
+          <!-- Switch S1 -->
+          <line id="shSwitch" x1="90" y1="80" x2="118" y2="66" stroke="#d97757" stroke-width="2.5"/>
+          <circle cx="120" cy="80" r="3" fill="#242021"/>
+          <line x1="120" y1="80" x2="205" y2="80" stroke="#2b5b84" stroke-width="2.5"/>
+          <!-- Capacitor CH -->
+          <line x1="150" y1="80" x2="150" y2="98" stroke="#242021" stroke-width="2"/>
+          <line x1="140" y1="98" x2="160" y2="98" stroke="#242021" stroke-width="2.5"/>
+          <line x1="140" y1="104" x2="160" y2="104" stroke="#242021" stroke-width="2.5"/>
+          <line x1="150" y1="104" x2="150" y2="118" stroke="#242021" stroke-width="2"/>
+          <line x1="142" y1="118" x2="158" y2="118" stroke="#242021" stroke-width="2"/>
+          <text x="166" y="106" font-family="monospace" font-size="11" font-weight="bold">CH</text>
+          <text id="schVinText" x="112" y="132" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#2b5b84">Vh = 4.80 V</text>
+
+          <!-- Wire from S&H to Comparator (+) -->
+          <line x1="205" y1="80" x2="270" y2="80" stroke="#2b5b84" stroke-width="2.5" marker-end="url(#arrBlue)"/>
+
+          <!-- 2. ANALOGUE COMPARATOR (ANSI Triangle) -->
+          <polygon points="275,55 275,145 365,100" fill="#f8f4ee" stroke="#242021" stroke-width="2.5"/>
+          <text x="288" y="85" font-family="monospace" font-size="16" font-weight="bold" fill="#2b5b84">+</text>
+          <text x="288" y="125" font-family="monospace" font-size="16" font-weight="bold" fill="#d97757">&minus;</text>
+          <text x="320" y="45" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold">COMPARATOR</text>
+
+          <!-- Wire from Comparator Out to AND Gate & Control Logic -->
+          <line id="wireCompOut" x1="365" y1="100" x2="445" y2="100" stroke="#2a7b56" stroke-width="3"/>
+          <circle cx="415" cy="100" r="4" fill="#242021"/>
+          <text id="schCompBadge" x="405" y="90" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#2a7b56">HIGH (1)</text>
+
+          <!-- Branch down from Comparator Out to Control Logic -->
+          <line id="wireCompToCtrl" x1="415" y1="100" x2="415" y2="215" stroke="#2a7b56" stroke-width="2.5"/>
+          <line id="wireCompToCtrl2" x1="415" y1="215" x2="445" y2="215" stroke="#2a7b56" stroke-width="2.5" marker-end="url(#arrDark)"/>
+
+          <!-- 3. ANSI AND GATE (Clock Gating) -->
+          <path d="M 450,82 L 480,82 A 24,24 0 0,1 480,130 L 450,130 Z" fill="#f8f4ee" stroke="#242021" stroke-width="2.5"/>
+          <text x="475" y="110" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold">&amp;</text>
+          <text x="478" y="72" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold">CLOCK GATE</text>
+
+          <!-- System CLK input to AND gate -->
+          <line x1="385" y1="118" x2="445" y2="118" stroke="#242021" stroke-width="2" marker-end="url(#arrDark)"/>
+          <text x="380" y="122" text-anchor="end" font-family="monospace" font-size="12" font-weight="bold">CLK</text>
+
+          <!-- Gated CLK wire from AND gate to 4-Bit Counter -->
+          <line id="wireGatedClk" x1="504" y1="106" x2="575" y2="106" stroke="#d97757" stroke-width="2.5" marker-end="url(#arrCoral)"/>
+          <text id="schGatedLabel" x="540" y="96" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#d97757">ENABLED</text>
+
+          <!-- 4. CONTROL LOGIC BLOCK (Latch & Reset) -->
+          <rect x="450" y="185" width="145" height="80" rx="6" fill="#f8f4ee" stroke="#242021" stroke-width="2"/>
+          <text x="522" y="210" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold">CONTROL LOGIC</text>
+          <text id="schCtrlStatus" x="522" y="230" text-anchor="middle" font-family="monospace" font-size="11" fill="#5a5350">Counting...</text>
+          <text x="522" y="250" text-anchor="middle" font-family="monospace" font-size="10" fill="#242021">Latch on COMP=0</text>
+
+          <!-- Latch pulse line from Control Logic to Output Register -->
+          <line id="wireLatch" x1="595" y1="215" x2="825" y2="215" stroke="#888" stroke-width="2" stroke-dasharray="4,3"/>
+          <line id="wireLatchUp" x1="825" y1="215" x2="825" y2="165" stroke="#888" stroke-width="2" marker-end="url(#arrDark)"/>
+          <text x="710" y="208" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#5a5350">LATCH / EOC</text>
+
+          <!-- CLR line from Control Logic to Counter -->
+          <line id="wireClr" x1="522" y1="185" x2="522" y2="155" stroke="#888" stroke-width="2"/>
+          <line id="wireClr2" x1="522" y1="155" x2="575" y2="155" stroke="#888" stroke-width="2" marker-end="url(#arrDark)"/>
+          <text x="548" y="148" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#5a5350">CLR</text>
+
+          <!-- 5. 4-BIT BINARY UP-COUNTER -->
+          <rect x="580" y="55" width="165" height="120" rx="6" fill="#f8f4ee" stroke="#242021" stroke-width="2.5"/>
+          <text x="662" y="76" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold">4-BIT UP-COUNTER</text>
+          <text x="590" y="110" font-family="monospace" font-size="11" font-weight="bold">&gt;CLK</text>
+          <text x="590" y="158" font-family="monospace" font-size="11" font-weight="bold">CLR</text>
+          <!-- Live Bit Boxes inside Counter -->
+          <g font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">
+            <rect id="cntBox3" x="635" y="92" width="22" height="26" rx="3" fill="#242021"/>
+            <text id="cntBit3" x="646" y="110" fill="#f8f4ee">0</text>
+            <text x="646" y="130" font-size="9" fill="#5a5350">B3</text>
+
+            <rect id="cntBox2" x="661" y="92" width="22" height="26" rx="3" fill="#242021"/>
+            <text id="cntBit2" x="672" y="110" fill="#f8f4ee">0</text>
+            <text x="672" y="130" font-size="9" fill="#5a5350">B2</text>
+
+            <rect id="cntBox1" x="687" y="92" width="22" height="26" rx="3" fill="#242021"/>
+            <text id="cntBit1" x="698" y="110" fill="#f8f4ee">0</text>
+            <text x="698" y="130" font-size="9" fill="#5a5350">B1</text>
+
+            <rect id="cntBox0" x="713" y="92" width="22" height="26" rx="3" fill="#242021"/>
+            <text id="cntBit0" x="724" y="110" fill="#f8f4ee">0</text>
+            <text x="724" y="130" font-size="9" fill="#5a5350">B0</text>
+          </g>
+          <text id="schCountDec" x="662" y="162" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#2b5b84">Count = 0 (0000)</text>
+
+          <!-- 4-Bit Bus from Counter to Output Register -->
+          <line x1="745" y1="115" x2="795" y2="115" stroke="#242021" stroke-width="3.5" marker-end="url(#arrDark)"/>
+          <line x1="762" y1="123" x2="772" y2="107" stroke="#242021" stroke-width="2"/>
+          <text x="767" y="102" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold">4</text>
+
+          <!-- 6. OUTPUT LATCH REGISTER -->
+          <rect x="800" y="70" width="160" height="90" rx="6" fill="#f8f4ee" stroke="#242021" stroke-width="2"/>
+          <text x="880" y="92" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold">OUTPUT LATCH</text>
+          <text id="schLatchedVal" x="880" y="124" text-anchor="middle" font-family="monospace" font-size="16" font-weight="bold" fill="#2a7b56">----</text>
+          <text x="880" y="148" text-anchor="middle" font-family="monospace" font-size="10" fill="#5a5350">D3 D2 D1 D0</text>
+
+          <!-- Digital Out Arrow -->
+          <line x1="960" y1="115" x2="1035" y2="115" stroke="#242021" stroke-width="3.5" marker-end="url(#arrDark)"/>
+          <text x="1000" y="105" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold">DOUT</text>
+
+          <!-- Bus Tap down to 4-Bit R-2R Feedback DAC -->
+          <circle cx="775" cy="115" r="4.5" fill="#242021"/>
+          <line x1="775" y1="115" x2="775" y2="320" stroke="#242021" stroke-width="3.5"/>
+          <line x1="775" y1="320" x2="695" y2="320" stroke="#242021" stroke-width="3.5" marker-end="url(#arrDark)"/>
+
+          <!-- 7. 4-BIT R-2R FEEDBACK DAC -->
+          <rect x="490" y="280" width="200" height="80" rx="6" fill="#f8f4ee" stroke="#d97757" stroke-width="2.5"/>
+          <text x="590" y="303" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold">4-BIT R-2R FEEDBACK DAC</text>
+          <text id="schDacCalc" x="590" y="325" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#d97757">0 &times; 0.50 V = 0.00 V</text>
+          <text x="590" y="346" text-anchor="middle" font-family="monospace" font-size="10" fill="#5a5350">Vref = 8.00 V &bull; 1 LSB = 0.50 V</text>
+
+          <!-- Feedback Wire from DAC output back to Comparator (-) input -->
+          <polyline points="490,320 235,320 235,120 270,120" fill="none" stroke="#d97757" stroke-width="2.5" marker-end="url(#arrCoral)"/>
+          <text id="schFeedbackLabel" x="355" y="312" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#d97757">Feedback Vdac = 0.00 V</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Synchronised Real-Time Waveform Diagram -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Synchronised Staircase-Ramp &amp; Timing Waveforms</span>
+        <span class="phase-pill" id="waveSummary">Variable Conversion Time: Tconv = N &middot; Tclk</span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="waveformSvg" width="1060" height="360" viewBox="0 0 1060 360" style="max-width:100%; height:auto;"></svg>
+      </div>
+    </div>
+
+    <!-- HND Engineering Notes -->
+    <div class="notes-box">
+      <h3>HND Electronic Engineering &mdash; Key Operational Analysis</h3>
+      <p><strong>1. Why Conversion Time Scales Linearly with V<sub>in</sub>:</strong> At the start of every conversion, the Control Logic pulses <code>CLR</code> to reset the 4-bit counter to <code>0000</code> (<code>V<sub>dac</sub> = 0.00 V</code>). Because <code>V<sub>in</sub> &gt; V<sub>dac</sub></code>, the comparator output sits <code>HIGH (1)</code>, enabling the AND gate so clock pulses increment the counter by <code>+1 LSB</code> (0.50 V) per cycle.</p>
+      <p><strong>2. Threshold Crossing &amp; Latching:</strong> As soon as the staircase voltage satisfies <code>V<sub>dac</sub> &ge; V<sub>in</sub></code>, the comparator switches <code>LOW (0)</code>. This immediately disables the clock AND gate, halts the counter, and triggers the Output Latch to store the final digital word.</p>
+      <p><strong>3. Speed Limitation (Worst-Case Latency):</strong> Conversion requires <code>N = &lceil;V<sub>in</sub> / V<sub>LSB</sub>&rceil;</code> clock cycles. For an <em>n</em>-bit converter, a full-scale input requires <code>2<sup>n</sup> &minus; 1</code> (or <code>2<sup>n</sup></code>) clock cycles (16 cycles at 4 bits, 1,024 cycles at 10 bits, or 4,096 cycles at 12 bits). This input-dependent latency is why HND systems upgrade to <a href="tracking-adc.html" style="color:#2b5b84; font-weight:700;">Tracking (Servo) ADCs</a> or <a href="sar-adc.html" style="color:#2b5b84; font-weight:700;">Successive Approximation (SAR) ADCs</a> for faster sampling.</p>
+    </div>
+
+  </div>
+
+  <footer>
+    Glasgow Clyde College &bull; HND Electronic Engineering &bull; 4-Bit Counter (Staircase-Ramp) ADC Interactive Simulation
+  </footer>
+
+  <script>
+    const VREF = 8.0;
+    const BITS = 4;
+    const MAX_COUNT = 16; // 0 to 15, plus overflow 16
+    const LSB = VREF / MAX_COUNT; // 0.50 V
+
+    let vin = 4.80;
+    let count = 0;
+    let cycles = 0;
+    let latchedCount = null;
+    let state = "COUNTING"; // "RESET", "COUNTING", "DONE"
+    let paused = false;
+    let speed = 1.0;
+    let timer = null;
+
+    // History for waveform plotting
+    // Each entry: { cycle, vdacBefore, vdacAfter, compHigh, clockPulse }
+    let history = [];
+
+    function toBin4(val) {
+      const clamped = Math.max(0, Math.min(15, val));
+      return clamped.toString(2).padStart(4, "0");
+    }
+
+    function initHistory() {
+      history = [];
+      // Cycle 0 initial reset state
+      const comp0 = vin > 0 ? 1 : 0;
+      history.push({
+        cycle: 0,
+        vdac: 0,
+        comp: comp0,
+        pulse: false
+      });
+      if (comp0 === 0) {
+        latchedCount = 0;
+        state = "DONE";
+      }
+    }
+
+    function resetSim() {
+      count = 0;
+      cycles = 0;
+      latchedCount = null;
+      state = "COUNTING";
+      initHistory();
+      updateUI();
+    }
+
+    function startNewConversion() {
+      paused = false;
+      document.getElementById("btnPause").textContent = "Pause";
+      resetSim();
+    }
+
+    function setPreset(val) {
+      vin = val;
+      document.getElementById("vinSlider").value = val.toFixed(2);
+      document.getElementById("vinReadout").textContent = val.toFixed(2) + " V";
+      startNewConversion();
+    }
+
+    function setSpeed(mult) {
+      speed = mult;
+      document.getElementById("spd05").classList.remove("active-speed");
+      document.getElementById("spd10").classList.remove("active-speed");
+      document.getElementById("spd20").classList.remove("active-speed");
+      if (mult === 0.5) document.getElementById("spd05").classList.add("active-speed");
+      if (mult === 1.0) document.getElementById("spd10").classList.add("active-speed");
+      if (mult === 2.0) document.getElementById("spd20").classList.add("active-speed");
+      restartTimer();
+    }
+
+    function togglePause() {
+      paused = !paused;
+      document.getElementById("btnPause").textContent = paused ? "Resume" : "Pause";
+    }
+
+    function stepClock() {
+      if (state === "DONE") {
+        // Restart cleanly if user steps after completion
+        resetSim();
+        return;
+      }
+
+      const currentVdac = count * LSB;
+      if (vin > currentVdac && count < 15) {
+        cycles += 1;
+        count += 1;
+        const newVdac = count * LSB;
+        const compStillHigh = vin > newVdac ? 1 : 0;
+
+        history.push({
+          cycle: cycles,
+          vdac: newVdac,
+          comp: compStillHigh,
+          pulse: true
+        });
+
+        if (compStillHigh === 0 || count === 15) {
+          latchedCount = count;
+          state = "DONE";
+        }
+      } else {
+        latchedCount = count;
+        state = "DONE";
+      }
+      updateUI();
+    }
+
+    function restartTimer() {
+      if (timer) clearInterval(timer);
+      const intervalMs = Math.round(650 / speed);
+      timer = setInterval(() => {
+        if (!paused && state !== "DONE") {
+          stepClock();
+        }
+      }, intervalMs);
+    }
+
+    document.getElementById("vinSlider").addEventListener("input", (e) => {
+      vin = parseFloat(e.target.value);
+      document.getElementById("vinReadout").textContent = vin.toFixed(2) + " V";
+      resetSim();
+    });
+
+    function updateUI() {
+      const vdac = count * LSB;
+      const compHigh = (state !== "DONE") && (vin > vdac);
+      const binStr = toBin4(count);
+
+      // Update Telemetry Cards
+      document.getElementById("cardVin").textContent = vin.toFixed(2) + " V";
+      document.getElementById("cardVdac").textContent = vdac.toFixed(2) + " V";
+      document.getElementById("cardCompState").textContent = compHigh
+        ? "Comparator: HIGH (Vin > Vdac)"
+        : "Comparator: LOW (Vdac ≥ Vin)";
+
+      document.getElementById("cardCycles").textContent = cycles + " / 16";
+      document.getElementById("cardLatency").textContent =
+        state === "DONE"
+          ? `Completed in ${cycles} clock cycle${cycles === 1 ? "" : "s"}`
+          : `Elapsed: ${cycles} × Tclk`;
+
+      if (latchedCount !== null) {
+        const qV = latchedCount * LSB;
+        const err = qV - vin;
+        const errSign = err >= 0 ? "+" : "";
+        document.getElementById("cardLatch").textContent = `${toBin4(latchedCount)} (${latchedCount})`;
+        document.getElementById("cardError").textContent = `Vout = ${qV.toFixed(2)} V (Err: ${errSign}${err.toFixed(2)} V)`;
+      } else {
+        document.getElementById("cardLatch").textContent = "---- (--)";
+        document.getElementById("cardError").textContent = "Waiting for Comparator LOW...";
+      }
+
+      // Phase badge
+      const phaseBadge = document.getElementById("phaseBadge");
+      if (state === "DONE") {
+        phaseBadge.textContent = `PHASE: CONVERSION COMPLETE (${cycles} CYCLES)`;
+        phaseBadge.style.background = "#e1f0e8";
+        phaseBadge.style.borderColor = "#2a7b56";
+        phaseBadge.style.color = "#1b5e3a";
+      } else {
+        phaseBadge.textContent = "PHASE: COUNTING UP (+1 LSB / CLK)";
+        phaseBadge.style.background = "#f8f4ee";
+        phaseBadge.style.borderColor = "#242021";
+        phaseBadge.style.color = "#242021";
+      }
+
+      // Update Schematic Text & Wire Highlights
+      document.getElementById("schVinText").textContent = `Vh = ${vin.toFixed(2)} V`;
+      document.getElementById("schCountDec").textContent = `Count = ${count} (${binStr})`;
+      document.getElementById("schDacCalc").textContent = `${count} × 0.50 V = ${vdac.toFixed(2)} V`;
+      document.getElementById("schFeedbackLabel").textContent = `Feedback Vdac = ${vdac.toFixed(2)} V`;
+
+      // Bit boxes
+      for (let i = 0; i < 4; i++) {
+        const bitVal = binStr[3 - i];
+        document.getElementById("cntBit" + i).textContent = bitVal;
+        document.getElementById("cntBox" + i).setAttribute("fill", bitVal === "1" ? "#d97757" : "#242021");
+      }
+
+      // Comparator & Clock Gate styling
+      const compColor = compHigh ? "#2a7b56" : "#b83b2b";
+      document.getElementById("wireCompOut").setAttribute("stroke", compColor);
+      document.getElementById("wireCompToCtrl").setAttribute("stroke", compColor);
+      document.getElementById("wireCompToCtrl2").setAttribute("stroke", compColor);
+      const compBadge = document.getElementById("schCompBadge");
+      compBadge.textContent = compHigh ? "HIGH (1)" : "LOW (0)";
+      compBadge.setAttribute("fill", compColor);
+
+      const gateLabel = document.getElementById("schGatedLabel");
+      gateLabel.textContent = compHigh ? "ENABLED" : "GATED OFF";
+      gateLabel.setAttribute("fill", compHigh ? "#d97757" : "#888");
+      document.getElementById("wireGatedClk").setAttribute("stroke", compHigh ? "#d97757" : "#bbb");
+
+      // Control logic & Latch
+      document.getElementById("schCtrlStatus").textContent = state === "DONE" ? "LATCHED!" : "Counting...";
+      document.getElementById("wireLatch").setAttribute("stroke", state === "DONE" ? "#2a7b56" : "#888");
+      document.getElementById("wireLatchUp").setAttribute("stroke", state === "DONE" ? "#2a7b56" : "#888");
+      document.getElementById("schLatchedVal").textContent =
+        latchedCount !== null ? `${toBin4(latchedCount)} (${latchedCount})` : "----";
+
+      renderWaveforms();
+    }
+
+    function renderWaveforms() {
+      const svg = document.getElementById("waveformSvg");
+      const maxSlots = 16;
+      const leftPad = 95;
+      const rightPad = 35;
+      const plotW = 1060 - leftPad - rightPad; // 930px
+      const stepW = plotW / maxSlots;
+
+      // Track 1: Vdac Staircase vs Vin (y: 30 to 180)
+      const t1Top = 30;
+      const t1Bot = 180;
+      const t1H = t1Bot - t1Top; // 150px for 8.0V
+
+      // Track 2: Comparator Output (y: 210 to 255)
+      const t2Top = 212;
+      const t2Bot = 252;
+
+      // Track 3: Gated Clock Pulses (y: 280 to 325)
+      const t3Top = 282;
+      const t3Bot = 322;
+
+      let out = "";
+
+      // Background grid & voltage labels for Track 1
+      out += `<text x="15" y="22" font-family="sans-serif" font-size="12" font-weight="bold" fill="#242021">1. Staircase Feedback Vdac(t) vs Held Input Vin</text>`;
+      for (let v = 0; v <= 8; v += 2) {
+        const y = t1Bot - (v / VREF) * t1H;
+        out += `<line x1="${leftPad}" y1="${y}" x2="${leftPad + plotW}" y2="${y}" stroke="#e2dcd4" stroke-width="1"/>`;
+        out += `<text x="${leftPad - 10}" y="${y + 4}" text-anchor="end" font-family="monospace" font-size="11" fill="#5a5350">${v.toFixed(1)}V</text>`;
+      }
+
+      // Vertical cycle grid lines
+      for (let c = 0; c <= maxSlots; c++) {
+        const x = leftPad + c * stepW;
+        out += `<line x1="${x}" y1="${t1Top}" x2="${x}" y2="${t3Bot}" stroke="#eee9e2" stroke-width="1"/>`;
+        out += `<text x="${x}" y="346" text-anchor="middle" font-family="monospace" font-size="11" fill="#5a5350">${c}</text>`;
+      }
+      out += `<text x="${leftPad + plotW / 2}" y="358" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="bold" fill="#242021">Clock Cycles (N)</text>`;
+
+      // Vin Reference Line (Blue)
+      const yVin = t1Bot - (vin / VREF) * t1H;
+      out += `<line x1="${leftPad}" y1="${yVin}" x2="${leftPad + plotW}" y2="${yVin}" stroke="#2b5b84" stroke-width="2" stroke-dasharray="6,4"/>`;
+      out += `<text x="${leftPad + plotW - 6}" y="${yVin - 6}" text-anchor="end" font-family="monospace" font-size="11" font-weight="bold" fill="#2b5b84">Vin = ${vin.toFixed(2)} V</text>`;
+
+      // Build Staircase Polyline from history
+      let stairPts = [];
+      for (let i = 0; i < history.length; i++) {
+        const item = history[i];
+        const xStart = leftPad + item.cycle * stepW;
+        const xEnd = leftPad + (item.cycle + 1) * stepW;
+        const yVal = t1Bot - (item.vdac / VREF) * t1H;
+        stairPts.push(`${xStart},${yVal}`);
+        stairPts.push(`${xEnd},${yVal}`);
+      }
+      out += `<polyline points="${stairPts.join(" ")}" fill="none" stroke="#d97757" stroke-width="3"/>`;
+
+      // Highlight conversion completion vertical marker
+      if (state === "DONE") {
+        const xDone = leftPad + cycles * stepW;
+        out += `<line x1="${xDone}" y1="${t1Top}" x2="${xDone}" y2="${t3Bot}" stroke="#2a7b56" stroke-width="2" stroke-dasharray="4,3"/>`;
+        out += `<rect x="${xDone + 4}" y="${t1Top + 4}" width="138" height="22" rx="4" fill="#e1f0e8" stroke="#2a7b56"/>`;
+        out += `<text x="${xDone + 73}" y="${t1Top + 19}" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#1b5e3a">STOP: Tconv = ${cycles} clk</text>`;
+      }
+
+      // Track 2: Comparator Output
+      out += `<text x="15" y="203" font-family="sans-serif" font-size="12" font-weight="bold" fill="#242021">2. Comparator Output (1 = Count, 0 = Latch &amp; Stop)</text>`;
+      out += `<text x="${leftPad - 10}" y="${t2Top + 6}" text-anchor="end" font-family="monospace" font-size="10" fill="#5a5350">HIGH</text>`;
+      out += `<text x="${leftPad - 10}" y="${t2Bot}" text-anchor="end" font-family="monospace" font-size="10" fill="#5a5350">LOW</text>`;
+      out += `<line x1="${leftPad}" y1="${t2Bot}" x2="${leftPad + plotW}" y2="${t2Bot}" stroke="#dcd6ce" stroke-width="1"/>`;
+
+      let compPts = [];
+      for (let i = 0; i < history.length; i++) {
+        const item = history[i];
+        const xStart = leftPad + item.cycle * stepW;
+        const xEnd = leftPad + (item.cycle + 1) * stepW;
+        const yC = item.comp === 1 ? t2Top : t2Bot;
+        compPts.push(`${xStart},${yC}`);
+        compPts.push(`${xEnd},${yC}`);
+      }
+      out += `<polyline points="${compPts.join(" ")}" fill="none" stroke="#2a7b56" stroke-width="2.5"/>`;
+
+      // Track 3: Gated Clock Pulses
+      out += `<text x="15" y="273" font-family="sans-serif" font-size="12" font-weight="bold" fill="#242021">3. Gated Clock Pulses Sent to Counter</text>`;
+      out += `<line x1="${leftPad}" y1="${t3Bot}" x2="${leftPad + plotW}" y2="${t3Bot}" stroke="#dcd6ce" stroke-width="1"/>`;
+
+      let clkPts = [`${leftPad},${t3Bot}`];
+      for (let c = 1; c <= maxSlots; c++) {
+        const x0 = leftPad + (c - 1) * stepW;
+        const xMid1 = x0 + stepW * 0.25;
+        const xMid2 = x0 + stepW * 0.65;
+        const x1 = x0 + stepW;
+        if (c <= cycles) {
+          clkPts.push(`${xMid1},${t3Bot}`);
+          clkPts.push(`${xMid1},${t3Top}`);
+          clkPts.push(`${xMid2},${t3Top}`);
+          clkPts.push(`${xMid2},${t3Bot}`);
+          clkPts.push(`${x1},${t3Bot}`);
+        } else {
+          clkPts.push(`${x1},${t3Bot}`);
+        }
+      }
+      out += `<polyline points="${clkPts.join(" ")}" fill="none" stroke="#242021" stroke-width="2"/>`;
+
+      svg.innerHTML = out;
+    }
+
+    // Boot simulation
+    initHistory();
+    updateUI();
+    restartTimer();
+  </script>
+</body>
+</html>
